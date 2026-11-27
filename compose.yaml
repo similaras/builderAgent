@@ -24,6 +24,10 @@ services:
     profiles: ["agent"]
     build: .
     working_dir: /workspace
+    cpus: ${AGENT_CPUS:-0.5}
+    mem_limit: ${AGENT_MEMORY:-512m}
+    memswap_limit: ${AGENT_MEMORY:-512m}
+    pids_limit: ${AGENT_PIDS_LIMIT:-128}
 
     volumes:
       - ${WORKSPACE_PATH:-./workspace}:/workspace

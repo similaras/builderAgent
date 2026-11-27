@@ -17,6 +17,21 @@ Arba `mvn package` ir `java -jar target/rootdock-agent-1.0.0.jar`.
 
 ### Java API paleidimas konteineryje
 
+Kiekvienam agento konteineriui pagal nutylėjimą skiriama iki 0,5 CPU, 512 MB
+atminties ir 128 procesų / gijų. Atminties ir swap bendra riba yra 512 MB.
+Ribas galima keisti `.env` faile:
+
+```env
+AGENT_CPUS=0.5
+AGENT_MEMORY=512m
+AGENT_PIDS_LIMIT=128
+```
+
+Tai yra vieno agento, o ne visų agentų bendra riba. Pakeistos reikšmės
+taikomos naujai paleidžiamiems konteineriams. Ribų taikymas priklauso nuo
+Docker serverio konfigūracijos.
+
+
 API veikia naudotoju `appuser` (numatytasis UID ir GID – `1001`), sistemos ir
 Java laiko zona – UTC. Naudotojui reikia rašymo teisių į projekto darbo
 katalogą ir prieigos prie Docker lizdo. Jei reikia, `.env` faile nustatyk
