@@ -9,13 +9,23 @@ USER_DIR="./workspace/$USER_ID"
 mkdir -p "$USER_DIR"
 
 # Surandam paskutinę versiją
-LAST_VERSION=$(find "$USER_DIR" -maxdepth 1 -type d -name 'v[0-9][0-9][0-9]' \
-  | sort \
-  | tail -1)
+LAST_VERSION=""
+LAST_NUM=0
+for candidate in "$USER_DIR"/v*; do
+    [ -d "$candidate" ] && [ ! -L "$candidate" ] || continue
+    NAME=$(basename "$candidate")
+    [[ "$NAME" =~ ^v[0-9]+$ ]] || continue
+    CANDIDATE_NUM=${NAME#v}
+    CANDIDATE_NUM=$((10#$CANDIDATE_NUM))
+    if (( CANDIDATE_NUM > LAST_NUM )); then
+        LAST_NUM=$CANDIDATE_NUM
+        LAST_VERSION=$candidate
+    fi
+done
 
 if [ -z "$LAST_VERSION" ]; then
     # Pirma versija
-    VERSION="v001"
+    VERSION="v1"
     NEW_DIR="$USER_DIR/$VERSION"
 
     mkdir -p "$NEW_DIR"
@@ -24,11 +34,9 @@ if [ -z "$LAST_VERSION" ]; then
     # cp -R ./templates/eshop/. "$NEW_DIR/"
 else
     LAST_NAME=$(basename "$LAST_VERSION")
-    LAST_NUM=${LAST_NAME#v}
+    NEXT_NUM=$((LAST_NUM + 1))
 
-    NEXT_NUM=$((10#$LAST_NUM + 1))
-
-    VERSION=$(printf "v%03d" "$NEXT_NUM")
+    VERSION="v$NEXT_NUM"
     NEW_DIR="$USER_DIR/$VERSION"
 
     echo "Copy: $LAST_NAME -> $VERSION"

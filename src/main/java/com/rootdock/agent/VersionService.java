@@ -50,11 +50,11 @@ public class VersionService {
             Path previous;
             try (var directories = Files.list(user)) {
                 previous = directories.filter(path -> Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS))
-                        .filter(path -> path.getFileName().toString().matches("v[0-9]{3,}"))
+                        .filter(path -> path.getFileName().toString().matches("v[0-9]+"))
                         .max(Comparator.comparingInt(VersionService::versionNumber)).orElse(null);
             }
             int number = previous == null ? 1 : Math.addExact(versionNumber(previous), 1);
-            version = "v%03d".formatted(number);
+            version = "v" + number;
             destination = user.resolve(version);
             Files.createDirectory(destination);
             if (previous != null) copy(previous, destination);
