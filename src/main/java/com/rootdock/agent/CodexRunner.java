@@ -22,10 +22,13 @@ public class CodexRunner {
         Process process = null;
         Path outputFile = null;
         try {
+            String instructions = loadInstructions();
+            String combinedPrompt = "Agent instructions (apply to every task):\n" + instructions.strip()
+                    + "\n\nUser task:\n" + prompt;
             outputFile = Files.createTempFile("builder-agent-result-", ".txt");
             var command = new java.util.ArrayList<>(java.util.List.of(properties.dockerExecutable(), "compose", "run", "--rm", "-T"));
             if (containerName != null) command.addAll(java.util.List.of("--name", containerName));
-            command.addAll(java.util.List.of("codex", prompt));
+            command.addAll(java.util.List.of("codex", combinedPrompt));
             ProcessBuilder builder = new ProcessBuilder(command);
             builder.directory(properties.projectPath().toFile());
             builder.environment().put("WORKSPACE_PATH", workspace.toString());
@@ -73,6 +76,22 @@ public class CodexRunner {
                     }
                 }
             }
+        }
+    }
+
+    private String loadInstructions() {
+        Path instructionsPath = properties.projectPath().resolve("agent-instructions.md");
+        try {
+            if (Files.size(instructionsPath) > 32 * 1024) {
+                throw new VersionService.RunFailure(HttpStatus.INTERNAL_SERVER_ERROR, "Agent instructions exceed 32 KiB", null, null);
+            }
+            String instructions = Files.readString(instructionsPath, StandardCharsets.UTF_8);
+            if (instructions.isBlank()) {
+                throw new VersionService.RunFailure(HttpStatus.INTERNAL_SERVER_ERROR, "Agent instructions are empty", null, null);
+            }
+            return instructions;
+        } catch (IOException exception) {
+            throw new VersionService.RunFailure(HttpStatus.INTERNAL_SERVER_ERROR, "Could not read agent-instructions.md", null, null);
         }
     }
 
