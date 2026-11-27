@@ -23,7 +23,6 @@ GRANT CONNECT ON DATABASE builder TO builder_app, builder_migrator;
 
 -- Run the remaining commands while connected to the builder database.
 CREATE SCHEMA core AUTHORIZATION builder_migrator;
-GRANT USAGE ON SCHEMA core TO builder_app;
 
 -- 3. Set the following values in the project's .env file (not SQL commands):
 -- DB_USERNAME=builder_app
@@ -35,6 +34,7 @@ GRANT USAGE ON SCHEMA core TO builder_app;
 -- 4. Start the application so Liquibase creates the tables in the core schema.
 -- Then run this command as an administrator or builder_migrator:
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE core.builder_users TO builder_app;
+-- Liquibase grants schema usage and access to core.builder_jobs automatically.
 
 -- Grant only the required permissions on future tables or sequences separately,
 -- for example in the relevant Liquibase changeset or as an administrator:

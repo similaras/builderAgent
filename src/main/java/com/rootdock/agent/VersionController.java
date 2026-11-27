@@ -1,24 +1,30 @@
 package com.rootdock.agent;
 
+import com.rootdock.agent.jobs.JobBuilderService;
+
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import org.springframework.http.HttpStatus;
+import java.net.URI;
+import java.util.UUID;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/versions")
 public class VersionController {
-    private final VersionService service;
+    private final JobBuilderService jobs;
 
-    public VersionController(VersionService service) { this.service = service; }
+    public VersionController(JobBuilderService jobs) { this.jobs = jobs; }
 
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public VersionService.Result create(@Valid @RequestBody Request request) {
-        return service.create(request.userId(), request.prompt());
+    @PostMapping("/api/versions")
+    public ResponseEntity<JobBuilderService.Job> create(@Valid @RequestBody Request request) {
+        var job = jobs.submit(request.userId(), request.prompt());
+        return ResponseEntity.accepted().location(URI.create("/api/jobs/" + job.id())).body(job);
     }
+
+    @GetMapping("/api/jobs/{id}")
+    public JobBuilderService.Job get(@PathVariable UUID id) { return jobs.get(id); }
 
     public record Request(
             @NotBlank @Pattern(regexp = "[A-Za-z0-9][A-Za-z0-9_-]{0,63}") String userId,

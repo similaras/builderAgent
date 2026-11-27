@@ -2,6 +2,8 @@ package com.rootdock.agent;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -12,14 +14,23 @@ public class CodexRunner {
 
     public CodexRunner(RunnerProperties properties) { this.properties = properties; }
 
-    public void run(Path workspace, String prompt) {
+    public String run(Path workspace, String prompt) {
+        return run(workspace, prompt, null);
+    }
+
+    public String run(Path workspace, String prompt, String containerName) {
         Process process = null;
+        Path outputFile = null;
         try {
-            ProcessBuilder builder = new ProcessBuilder(properties.dockerExecutable(), "compose", "run", "--rm", "-T", "codex", prompt);
+            outputFile = Files.createTempFile("builder-agent-result-", ".txt");
+            var command = new java.util.ArrayList<>(java.util.List.of(properties.dockerExecutable(), "compose", "run", "--rm", "-T"));
+            if (containerName != null) command.addAll(java.util.List.of("--name", containerName));
+            command.addAll(java.util.List.of("codex", prompt));
+            ProcessBuilder builder = new ProcessBuilder(command);
             builder.directory(properties.projectPath().toFile());
             builder.environment().put("WORKSPACE_PATH", workspace.toString());
-            // Stream output to application logs, without buffering it in memory.
-            builder.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+            // Codex writes its final response to stdout; progress remains in stderr.
+            builder.redirectOutput(outputFile.toFile());
             builder.redirectError(ProcessBuilder.Redirect.INHERIT);
             process = builder.start();
             process.getOutputStream().close();
@@ -30,6 +41,10 @@ public class CodexRunner {
                 throw new VersionService.RunFailure(HttpStatus.BAD_GATEWAY,
                         "Codex execution failed with exit code " + process.exitValue(), null, null);
             }
+            if (Files.size(outputFile) > 1024 * 1024) {
+                throw new VersionService.RunFailure(HttpStatus.BAD_GATEWAY, "Agent response exceeds 1 MiB", null, null);
+            }
+            return Files.readString(outputFile, StandardCharsets.UTF_8);
         } catch (IOException exception) {
             throw new VersionService.RunFailure(HttpStatus.BAD_GATEWAY, "Could not run Docker Compose", null, null);
         } catch (InterruptedException exception) {
@@ -47,6 +62,36 @@ public class CodexRunner {
                     process.destroyForcibly();
                 }
             }
+            try {
+                if (process != null && containerName != null && !removeContainer(containerName))
+                    throw new IllegalStateException("Could not verify agent container removal");
+            } finally {
+                if (outputFile != null) {
+                    try { Files.deleteIfExists(outputFile); }
+                    catch (IOException exception) {
+                        System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING, "Could not delete agent output file", exception);
+                    }
+                }
+            }
+        }
+    }
+
+    public boolean removeContainer(String name) {
+        boolean interrupted = Thread.interrupted();
+        try {
+            Process list = new ProcessBuilder(properties.dockerExecutable(), "ps", "-aq", "--filter", "name=^/" + name + "$")
+                    .redirectError(ProcessBuilder.Redirect.INHERIT).start();
+            if (!list.waitFor(15, TimeUnit.SECONDS) || list.exitValue() != 0) return false;
+            byte[] output = list.getInputStream().readAllBytes();
+            if (new String(output, java.nio.charset.StandardCharsets.UTF_8).isBlank()) return true;
+            Process remove = new ProcessBuilder(properties.dockerExecutable(), "rm", "-f", name)
+                    .redirectError(ProcessBuilder.Redirect.INHERIT).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+            return remove.waitFor(30, TimeUnit.SECONDS) && remove.exitValue() == 0;
+        } catch (IOException | InterruptedException exception) {
+            if (exception instanceof InterruptedException) Thread.currentThread().interrupt();
+            return false;
+        } finally {
+            if (interrupted) Thread.currentThread().interrupt();
         }
     }
 }

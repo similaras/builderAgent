@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Comparator;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantLock;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -12,21 +14,29 @@ import org.springframework.stereotype.Service;
 public class VersionService {
     private final RunnerProperties properties;
     private final CodexRunner runner;
-    private final ReentrantLock[] locks = new ReentrantLock[256];
+    private final ConcurrentHashMap<String, UserLock> locks = new ConcurrentHashMap<>();
 
     public VersionService(RunnerProperties properties, CodexRunner runner) {
         this.properties = properties;
         this.runner = runner;
-        for (int i = 0; i < locks.length; i++) locks[i] = new ReentrantLock();
     }
 
     public Result create(String userId, String prompt) {
+        return create(userId, prompt, null);
+    }
+
+    public Result create(String userId, String prompt, String containerName) {
         if (userId == null || !userId.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
                 || prompt == null || prompt.isBlank() || prompt.length() > 32000 || prompt.indexOf('\0') >= 0) {
             throw new RunFailure(HttpStatus.BAD_REQUEST, "Invalid userId or prompt", null, null);
         }
-        ReentrantLock lock = locks[Math.floorMod(userId.hashCode(), locks.length)];
-        if (!lock.tryLock()) {
+        UserLock entry = locks.compute(userId, (key, current) -> {
+            if (current == null) current = new UserLock();
+            current.references.incrementAndGet();
+            return current;
+        });
+        if (!entry.lock.tryLock()) {
+            releaseReference(userId, entry);
             throw new RunFailure(HttpStatus.CONFLICT, "Another version is being created; retry later", null, null);
         }
         String version = null;
@@ -48,8 +58,8 @@ public class VersionService {
             destination = user.resolve(version);
             Files.createDirectory(destination);
             if (previous != null) copy(previous, destination);
-            runner.run(destination, prompt);
-            return new Result(userId, version, destination.toString(), "DONE");
+            String output = containerName == null ? runner.run(destination, prompt) : runner.run(destination, prompt, containerName);
+            return new Result(userId, version, destination.toString(), "DONE", output);
         } catch (RunFailure exception) {
             throw new RunFailure(exception.status, exception.getMessage(), version,
                     destination == null ? null : destination.toString());
@@ -57,8 +67,18 @@ public class VersionService {
             throw new RunFailure(HttpStatus.INTERNAL_SERVER_ERROR, "Could not prepare version workspace", version,
                     destination == null ? null : destination.toString());
         } finally {
-            lock.unlock();
+            entry.lock.unlock();
+            releaseReference(userId, entry);
         }
+    }
+
+    private void releaseReference(String userId, UserLock entry) {
+        locks.compute(userId, (key, current) -> entry.references.decrementAndGet() == 0 ? null : current);
+    }
+
+    private static class UserLock {
+        final ReentrantLock lock = new ReentrantLock();
+        final AtomicInteger references = new AtomicInteger();
     }
 
     private static int versionNumber(Path path) {
@@ -81,17 +101,20 @@ public class VersionService {
         });
     }
 
-    public record Result(String userId, String version, String workspace, String status) {}
+    public record Result(String userId, String version, String workspace, String status, String output) {}
 
-    static class RunFailure extends RuntimeException {
+    public static class RunFailure extends RuntimeException {
         final HttpStatus status;
         final String version;
         final String workspace;
-        RunFailure(HttpStatus status, String message, String version, String workspace) {
+        public RunFailure(HttpStatus status, String message, String version, String workspace) {
             super(message);
             this.status = status;
             this.version = version;
             this.workspace = workspace;
         }
+
+        public String getVersion() { return version; }
+        public String getWorkspace() { return workspace; }
     }
 }

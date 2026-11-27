@@ -81,7 +81,8 @@ mvn spring-boot:run
 ```
 
 Numatytasis adresas yra `jdbc:postgresql://localhost:5432/builder?currentSchema=core`.
-Jei duomenų bazės pavadinimas, portas arba schema kitokie, nustatyk `DB_URL`.
+Jei duomenų bazės pavadinimas arba portas kitoks, nustatyk `DB_URL`.
+DAO užklausoms numatytoji schema nustatyta per `spring.datasource.hikari.schema=core`.
 Jei Spring aplikacija paleidžiama konteineryje, `localhost` reiškia patį
 konteinerį: nustatyk pasiekiamą PostgreSQL adresą ir, naudojant konteinerio
 vardą `postgres`, prijunk abu konteinerius prie to paties Docker tinklo.
@@ -101,14 +102,15 @@ LIQUIBASE_DB_PASSWORD=slaptazodis
 Liquibase naudoja tą patį bazės adresą kaip aplikacija: `DB_URL`, o
 konteineryje – `DB_URL_CONTAINER`.
 
-PostgreSQL administratorius turi iš anksto sukurti migracijų naudotoją ir
-suteikti jam teisę `CREATE` duomenų bazėje bei `USAGE` ir `CREATE` schemoje
-`public`. Liquibase lentelės `databasechangelog` ir `databasechangeloglock`
-saugomos schemoje `public`, kad pirmoji migracija galėtų sukurti `core` schemą,
-jei jos dar nėra. Jei `core` jau egzistuoja, migracijų naudotojui reikia joje
-`USAGE` ir `CREATE` teisių. Aplikacijos naudotojui atskirai suteikiamos tik
-jai reikalingos teisės į `core` ir jos lenteles. Jei bazė nepasiekiama ar
-migracija nepavyksta, aplikacija nepasileis.
+PostgreSQL administratorius turi iš anksto sukurti naudotojus ir `core` schemą
+bei suteikti reikalingas teises. Liquibase istorijos ir užrakto lentelės
+saugomos schemoje `core`, todėl ji turi egzistuoti prieš paleidimą. Po pirmojo
+migracijų paleidimo aplikacijos naudotojui reikia suteikti `SELECT`, `INSERT`,
+`UPDATE` teises į `core.builder_jobs` suteikia Liquibase migracija
+`changes/perm/002-jobs-perm.xml` naudotojui, nurodytam per `DB_USERNAME`.
+Šis naudotojas turi egzistuoti prieš paleidžiant migraciją;
+Liquibase naudotojas turi turėti teisę suteikti šias teises.
+Jei bazė nepasiekiama ar migracija nepavyksta, aplikacija nepasileis.
 
 Pirmoji migracija sukuria `core.builder_users` lentelę su tekstiniu `id`
 ir sukūrimo laiku `created_at`. Tai tik pradinė lentelė: dabartinis API
@@ -124,16 +126,31 @@ curl --fail-with-body http://localhost:8080/api/versions \
   -d '{"userId":"user2","prompt":"Pakeisk puslapio dizainą į melsvą"}'
 ```
 
-Sėkmės atsakymas: HTTP 201.
+Užklausa įrašoma į PostgreSQL eilę. Atsakymas: HTTP 202, `Location` antraštėje
+pateikiamas darbo būsenos adresas.
 
 ```json
 {
+  "id": "f2decb1e-3f25-4b52-a335-7f2fbc1b15aa",
   "userId": "user2",
-  "version": "v003",
-  "workspace": "/absoliutus/kelias/workspace/user2/v003",
-  "status": "DONE"
+  "status": "QUEUED"
 }
 ```
+
+Būseną tikrink su `GET /api/jobs/{id}`. Būsenos: `QUEUED`, `RUNNING`, `DONE`,
+`FAILED`; baigtame darbe pateikiama versija, katalogas ir agento atsakymas
+`result` lauke arba klaidos pranešimas. Agentų atsakymai ribojami iki 1 MiB;
+viršijus šią ribą darbas pažymimas nepavykusiu.
+Tas pats vartotojas vienu metu vykdo tik vieną darbą. Kiti jo darbai laukia,
+o kitų vartotojų darbai gali vykti lygiagrečiai. Vienu metu vykdomų darbų
+skaičius nustatomas `RUNNER_MAX_CONCURRENT_JOBS` (numatytoji reikšmė `3`),
+eilės tikrinimo intervalas – `RUNNER_JOB_POLL_INTERVAL` (numatytoji `2s`).
+Periodinis `BuilderJob` patikrina eilę ir paleidžia darbus, kai yra laisvų vietų.
+Eilė yra PostgreSQL ir išlieka perkrovus API. Perkrovus API, nutrūkę `RUNNING`
+darbai pažymimi `FAILED` po jų konteinerių pašalinimo; jie automatiškai
+nekartojami. Vienai bazei ir darbo katalogui paleisk tik vieną API egzempliorių.
+Eilė neturi maksimalaus dydžio ir API neturi autentifikacijos: būtina riboti
+prieigą bei užklausų dažnį prieš leidžiant ja naudotis iš išorės.
 
 Versija priklauso nuo esamų katalogų: naujam vartotojui sukuriama `v001`,
 kitu atveju ankstesnė versija rekursyviai kopijuojama į kitą katalogą.
@@ -142,8 +159,9 @@ Numeracija tęsiama ir po `v999`. Pirma versija tuščia, kaip ir skripte;
 
 Vykdoma `docker compose run --rm -T codex <prompt>` su `WORKSPACE_PATH`,
 nurodančiu naują katalogą. Promptas perduodamas kaip atskiras proceso argumentas.
-Standartinė įvestis uždaroma, išvestis rodoma aplikacijos žurnale.
-Užklausa sinchroninė ir baigiasi tik pasibaigus procesui.
+Standartinė įvestis uždaroma, galutinis atsakymas išsaugomas duomenų bazėje,
+o vykdymo pranešimai rodomi aplikacijos žurnale.
+Užklausa baigiasi įrašius darbą į eilę; agentas paleidžiamas fone.
 
 `userId`: 1–64 lotyniškos raidės, skaičiai, `_` arba `-`, pirmas simbolis raidė
 ar skaičius. `prompt`: netuščias, iki 32000 simbolių, be NUL.

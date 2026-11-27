@@ -4,4 +4,6 @@
                    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
     <include file="changes/000-create-core-schema.xml" relativeToChangelogFile="true"/>
     <include file="changes/001-create-builder-users.xml" relativeToChangelogFile="true"/>
+    <include file="changes/002-create-jobs.xml" relativeToChangelogFile="true"/>
+    <include file="changes/perm/002-jobs-perm.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

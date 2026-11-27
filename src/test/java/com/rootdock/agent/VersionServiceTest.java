@@ -61,12 +61,21 @@ class VersionServiceTest {
         assertEquals("v1001", service.create("user1", "test").version());
     }
 
+    @Test void namesAndChecksCleanupForJobContainers() throws Exception {
+        var service = service("if [ \"$1\" = ps ]; then exit 0; fi\n" +
+                "[ \"$1 $2 $3 $4 $5 $6 $7\" = 'compose run --rm -T --name builder-job-test codex' ] || exit 9\n" +
+                "printf '%s' \"$8\" > \"$WORKSPACE_PATH/prompt.txt\"\nprintf 'Agent response'");
+        var result = service.create("user1", "hello", "builder-job-test");
+        assertEquals("hello", Files.readString(Path.of(result.workspace()).resolve("prompt.txt")));
+        assertEquals("Agent response", result.output());
+    }
+
     @Test void rejectsConcurrentVersionForSameUser() throws Exception {
         var properties = new RunnerProperties(temporary.toString(), "workspace", "unused", Duration.ofSeconds(2));
         var entered = new java.util.concurrent.CountDownLatch(1);
         var release = new java.util.concurrent.CountDownLatch(1);
         var runner = new CodexRunner(properties) {
-            @Override public void run(Path workspace, String prompt) {
+            @Override public String run(Path workspace, String prompt) {
                 entered.countDown();
                 try {
                     assertTrue(release.await(5, java.util.concurrent.TimeUnit.SECONDS));
@@ -74,6 +83,7 @@ class VersionServiceTest {
                     Thread.currentThread().interrupt();
                     throw new RuntimeException(exception);
                 }
+                return "done";
             }
         };
         var service = new VersionService(properties, runner);
