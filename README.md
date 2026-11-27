@@ -85,7 +85,36 @@ Jei duomenų bazės pavadinimas, portas arba schema kitokie, nustatyk `DB_URL`.
 Jei Spring aplikacija paleidžiama konteineryje, `localhost` reiškia patį
 konteinerį: nustatyk pasiekiamą PostgreSQL adresą ir, naudojant konteinerio
 vardą `postgres`, prijunk abu konteinerius prie to paties Docker tinklo.
-Schema ir prisijungimo teisės turi būti sukurtos esamoje duomenų bazėje.
+Prisijungimo naudotojai ir reikalingos teisės turi būti paruošti esamoje bazėje.
+
+### Liquibase migracijos
+
+Paleidžiant API, Liquibase automatiškai vykdo XML migracijas iš
+`src/main/resources/db/changelog/db.changelog-master.xml` su atskiru
+prisijungimu, kurį reikia įrašyti į `.env`:
+
+```env
+LIQUIBASE_DB_USERNAME=builder_migrator
+LIQUIBASE_DB_PASSWORD=slaptazodis
+```
+
+Liquibase naudoja tą patį bazės adresą kaip aplikacija: `DB_URL`, o
+konteineryje – `DB_URL_CONTAINER`.
+
+PostgreSQL administratorius turi iš anksto sukurti migracijų naudotoją ir
+suteikti jam teisę `CREATE` duomenų bazėje bei `USAGE` ir `CREATE` schemoje
+`public`. Liquibase lentelės `databasechangelog` ir `databasechangeloglock`
+saugomos schemoje `public`, kad pirmoji migracija galėtų sukurti `core` schemą,
+jei jos dar nėra. Jei `core` jau egzistuoja, migracijų naudotojui reikia joje
+`USAGE` ir `CREATE` teisių. Aplikacijos naudotojui atskirai suteikiamos tik
+jai reikalingos teisės į `core` ir jos lenteles. Jei bazė nepasiekiama ar
+migracija nepavyksta, aplikacija nepasileis.
+
+Pirmoji migracija sukuria `core.builder_users` lentelę su tekstiniu `id`
+ir sukūrimo laiku `created_at`. Tai tik pradinė lentelė: dabartinis API
+vartotojų į ją dar neįrašo ir autentifikacijos ji nesuteikia.
+Naujoms lentelėms pridėk naują XML failą `db/changelog/changes/` kataloge
+ir įtrauk jį į pagrindinį changelog. Jau įvykdytų changeset nekeisk.
 
 ## Nauja versija
 
