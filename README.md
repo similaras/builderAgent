@@ -152,9 +152,10 @@ nekartojami. Vienai bazei ir darbo katalogui paleisk tik vieną API egzempliori�
 Eilė neturi maksimalaus dydžio ir API neturi autentifikacijos: būtina riboti
 prieigą bei užklausų dažnį prieš leidžiant ja naudotis iš išorės.
 
-Versija priklauso nuo esamų katalogų: naujam vartotojui sukuriama `v001`,
+Versija priklauso nuo esamų katalogų: naujam vartotojui sukuriama `v1`,
 kitu atveju ankstesnė versija rekursyviai kopijuojama į kitą katalogą.
-Numeracija tęsiama ir po `v999`. Pirma versija tuščia, kaip ir skripte;
+Esami katalogai su nuliais (pvz., `v001` ar `v0001`) ir toliau atpažįstami.
+Numeracija tęsiama ir po `v9999`. Pirma versija tuščia, kaip ir skripte;
 šablonas automatiškai nekopijuojamas.
 
 Vykdoma `docker compose run --rm -T codex <prompt>` su `WORKSPACE_PATH`,
@@ -189,6 +190,17 @@ aplikacijos egzemplioriumi ir tuo metu nepaleisk `run-version.sh`.
 Pasibaigus laikui stabdomas vietinis Compose procesas; Docker konteinerio
 sustabdymas nėra garantuojamas. Prireikus patikrink `docker ps`.
 API neturi autentifikacijos ir pagal nutylėjimą klausosi tik localhost.
+
+### Agento instrukcijos
+
+Failą `agent-instructions.md` projekto kataloge galima redaguoti: jo turinys
+perskaitomas ir pridedamas prieš vartotojo užduotį kiekvieną kartą paleidžiant
+agentą. Išsaugoti pakeitimai taikomi kitai užduočiai, nereikia perkurti JAR
+ar konteinerio. Failas turi būti pasiekiamas API procesui, netuščias ir ne
+didesnis kaip 32 KiB; priešingu atveju užduotis nevykdoma.
+
+Šios instrukcijos yra papildomos taisyklės modeliui; jos nepakeičia Docker
+izoliacijos, tinklo, failų teisių ir prisijungimo duomenų apsaugos.
 
 ## Testai
 
