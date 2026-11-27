@@ -246,7 +246,7 @@ docker compose run --rm -T codex codex exec "Sukurk failą hello.txt su tekstu H
 docker compose run --rm -T codex \
   codex exec \
   --skip-git-repo-check \
-  --dangerously-bypass-approvals-and-sandbox \
+  --sandbox workspace-write \
   "Sukurk failą hello.txt su tekstu Hello World" \
   < /dev/null
   

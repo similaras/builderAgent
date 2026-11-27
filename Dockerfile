@@ -4,4 +4,4 @@ RUN npm install -g @openai/codex
 
 WORKDIR /workspace
 
-ENTRYPOINT ["codex", "exec", "--skip-git-repo-check", "--dangerously-bypass-approvals-and-sandbox"]
+ENTRYPOINT ["codex", "--ask-for-approval", "never", "exec", "--sandbox", "workspace-write", "--skip-git-repo-check"]
