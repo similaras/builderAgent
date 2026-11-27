@@ -20,9 +20,7 @@ Arba `mvn package` ir `java -jar target/rootdock-agent-1.0.0.jar`.
 API veikia naudotoju `appuser` (numatytasis UID ir GID – `1001`), sistemos ir
 Java laiko zona – UTC. Naudotojui reikia rašymo teisių į projekto darbo
 katalogą ir prieigos prie Docker lizdo. Jei reikia, `.env` faile nustatyk
-`APP_UID` ir `APP_GID` pagal katalogo savininką, o `DOCKER_GID` pagal Docker
-lizdo grupės skaitinį ID (numatytoji reikšmė `0`). Pakeitus UID ar GID reikia
-perkurti atvaizdą.
+`DOCKER_GID` pagal Docker lizdo grupės skaitinį ID (numatytoji reikšmė `0`).
 
 Iš projekto katalogo, užpildžius `.env` duomenų bazės prisijungimo duomenis:
 

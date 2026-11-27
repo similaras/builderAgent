@@ -3,9 +3,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.api
-      args:
-        APP_UID: ${APP_UID:-1001}
-        APP_GID: ${APP_GID:-1001}
     working_dir: ${PWD}
     environment:
       SERVER_ADDRESS: 0.0.0.0
