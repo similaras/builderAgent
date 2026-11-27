@@ -15,6 +15,65 @@ mvn spring-boot:run
 
 Arba `mvn package` ir `java -jar target/rootdock-agent-1.0.0.jar`.
 
+### Java API paleidimas konteineryje
+
+API veikia naudotoju `appuser` (numatytasis UID ir GID – `1001`), sistemos ir
+Java laiko zona – UTC. Naudotojui reikia rašymo teisių į projekto darbo
+katalogą ir prieigos prie Docker lizdo. Jei reikia, `.env` faile nustatyk
+`APP_UID` ir `APP_GID` pagal katalogo savininką, o `DOCKER_GID` pagal Docker
+lizdo grupės skaitinį ID (numatytoji reikšmė `0`). Pakeitus UID ar GID reikia
+perkurti atvaizdą.
+
+Iš projekto katalogo, užpildžius `.env` duomenų bazės prisijungimo duomenis:
+
+```sh
+mvn package -DskipTests
+docker compose build codex
+docker compose up -d --build
+docker compose logs -f api
+```
+
+API pasiekiama adresu `http://localhost:8080`. Jei portas užimtas, `.env`
+faile nustatyk, pavyzdžiui, `API_PORT=8081`. Sustabdyti galima komanda
+`docker compose down`. `codex` tarnyba paleidžiama atskirai kiekvienai API
+užklausai; jos nereikia nuolat laikyti veikiančios.
+Pakeitus Java kodą, prieš kuriant API atvaizdą reikia iš naujo įvykdyti
+`mvn package -DskipTests`, kad `target/` kataloge esantis JAR būtų atnaujintas.
+
+API konteineriui prijungiamas Docker lizdas ir projekto katalogas tuo pačiu
+absoliučiu keliu, kad jis galėtų paleisti Codex konteinerius su tinkamais
+darbo katalogais. Prieiga prie Docker lizdo suteikia konteineriui plačias
+teises Docker aplinkoje. Konteineryje duomenų bazė pasiekiama per
+`host.docker.internal:5432`; kitą adresą galima nustatyti per
+`DB_URL_CONTAINER` faile `.env`.
+
+### PostgreSQL
+
+Aplikacija jungiasi prie jau veikiančio kito projekto PostgreSQL konteinerio
+per jo į kompiuterį iškeltą 5432 portą. Naujas duomenų bazės konteineris
+šiame projekte nekuriamas. Prieš paleisdamas aplikaciją nustatyk prisijungimo
+duomenis projekto `.env` faile (naudok kito projekto PostgreSQL naudotoją ir
+slaptažodį):
+
+```sh
+DB_URL=jdbc:postgresql://localhost:5432/builder?currentSchema=core
+DB_USERNAME=naudotojas
+DB_PASSWORD=slaptazodis
+```
+
+Spring aplikacija paleidžiant iš projekto katalogo automatiškai nuskaito `.env`:
+
+```sh
+mvn spring-boot:run
+```
+
+Numatytasis adresas yra `jdbc:postgresql://localhost:5432/builder?currentSchema=core`.
+Jei duomenų bazės pavadinimas, portas arba schema kitokie, nustatyk `DB_URL`.
+Jei Spring aplikacija paleidžiama konteineryje, `localhost` reiškia patį
+konteinerį: nustatyk pasiekiamą PostgreSQL adresą ir, naudojant konteinerio
+vardą `postgres`, prijunk abu konteinerius prie to paties Docker tinklo.
+Schema ir prisijungimo teisės turi būti sukurtos esamoje duomenų bazėje.
+
 ## Nauja versija
 
 ```sh
