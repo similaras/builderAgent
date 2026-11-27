@@ -1,0 +1,99 @@
+package com.rootdock.agent.jobs;
+
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import javax.sql.DataSource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class JobBuilderDao {
+    private static final long WORKER_LOCK = 0x4275696c646572L;
+    private final JobBuilderRepository repository;
+    private final JdbcTemplate jdbc;
+    private final DataSource dataSource;
+
+    public JobBuilderDao(JobBuilderRepository repository, JdbcTemplate jdbc, DataSource dataSource) {
+        this.repository = repository;
+        this.jdbc = jdbc;
+        this.dataSource = dataSource;
+    }
+
+    public UUID insert(String userId, String prompt) {
+        return repository.saveAndFlush(new JobBuilderEntity(userId, prompt)).getId();
+    }
+
+    public Optional<JobBuilderEntity> findById(UUID id) {
+        return repository.findById(id);
+    }
+
+    public List<UUID> findRunningIds() {
+        return jdbc.query("SELECT id FROM builder_jobs WHERE status = 'RUNNING'", (rs, row) -> rs.getObject(1, UUID.class));
+    }
+
+    public Optional<PendingJob> claimNext() {
+        // One statement claims a job atomically; PostgreSQL RETURNING avoids a second read.
+        var jobs = jdbc.query("""
+                UPDATE builder_jobs SET status='RUNNING', started_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP
+                WHERE id=(SELECT j.id FROM builder_jobs j WHERE j.status='QUEUED'
+                  AND NOT EXISTS (SELECT 1 FROM builder_jobs running WHERE running.user_id=j.user_id AND running.status='RUNNING')
+                  ORDER BY j.created_at, j.id LIMIT 1 FOR UPDATE SKIP LOCKED)
+                RETURNING id, user_id, prompt
+                """, (rs, row) -> new PendingJob(rs.getObject("id", UUID.class), rs.getString("user_id"), rs.getString("prompt")));
+        return jobs.stream().findFirst();
+    }
+
+    public void complete(UUID id, String version, String workspace, String result) {
+        jdbc.update("UPDATE builder_jobs SET status='DONE', finished_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP, version=?, workspace=?, result=? WHERE id=?",
+                version, workspace, result, id);
+    }
+
+    public void fail(UUID id, String version, String workspace, String message) {
+        jdbc.update("UPDATE builder_jobs SET status='FAILED', finished_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP, version=?, workspace=?, error_message=? WHERE id=?",
+                version, workspace, message, id);
+    }
+
+    public void failInterrupted(UUID id) {
+        jdbc.update("UPDATE builder_jobs SET status='FAILED', finished_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP, error_message=? WHERE id=? AND status='RUNNING'",
+                "Worker restarted during execution", id);
+    }
+
+    public WorkerLock acquireWorkerLock() throws SQLException {
+        Connection connection = dataSource.getConnection();
+        try {
+            try (var statement = connection.prepareStatement("SELECT pg_try_advisory_lock(?)")) {
+                statement.setLong(1, WORKER_LOCK);
+                try (var result = statement.executeQuery()) {
+                    if (!result.next() || !result.getBoolean(1)) throw new IllegalStateException("Another job worker is already running");
+                }
+            }
+            return new WorkerLock(connection);
+        } catch (SQLException | RuntimeException exception) {
+            try { connection.close(); } catch (SQLException closeError) { exception.addSuppressed(closeError); }
+            throw exception;
+        }
+    }
+
+    public record PendingJob(UUID id, String userId, String prompt) {}
+
+    public static final class WorkerLock implements AutoCloseable {
+        private final Connection connection;
+
+        WorkerLock(Connection connection) { this.connection = connection; }
+
+        public boolean isValid() throws SQLException { return connection.isValid(5); }
+
+        @Override
+        public void close() throws SQLException {
+            try (var statement = connection.prepareStatement("SELECT pg_advisory_unlock(?)")) {
+                statement.setLong(1, WORKER_LOCK);
+                statement.execute();
+            } finally {
+                connection.close();
+            }
+        }
+    }
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="003-grant-builder-jobs" author="builder" dbms="postgresql" runOnChange="true">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="no">SELECT CASE WHEN has_schema_privilege('${appUserName}', 'core', 'USAGE') THEN 'yes' ELSE 'no' END</sqlCheck>
+        </preConditions>
+        <sql>GRANT USAGE ON SCHEMA core TO "${appUserName}"</sql>
+    </changeSet>
+
+    <changeSet id="004-grant-builder-jobs-table" author="builder" dbms="postgresql" runOnChange="true">
+        <sql>GRANT SELECT, INSERT, UPDATE ON TABLE builder_jobs TO "${appUserName}"</sql>
+    </changeSet>
+</databaseChangeLog>
