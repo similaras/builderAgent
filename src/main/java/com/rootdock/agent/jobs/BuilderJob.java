@@ -78,7 +78,8 @@ public class BuilderJob {
 
     private void execute(JobBuilderDao.PendingJob job) {
         try {
-            var result = versions.create(job.userId(), job.prompt(), containerName(job.id()));
+            var result = versions.create(job.userId(), job.prompt(), containerName(job.id()), job.fromVersion(),
+                    source -> jobDao.recordSourceVersion(job.id(), source));
             jobDao.complete(job.id(), result.version(), result.workspace(), result.output());
         } catch (VersionService.RunFailure failure) {
             try {

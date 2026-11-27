@@ -90,6 +90,44 @@ class VersionServiceTest {
         assertEquals("latest", Files.readString(Path.of(result.workspace()).resolve("content.txt")));
     }
 
+    @Test void createsNewVersionFromSelectedOlderVersion() throws Exception {
+        var service = service("exit 0");
+        Path user = temporary.resolve("workspace/user1");
+        Files.createDirectories(user.resolve("v1"));
+        Files.createDirectories(user.resolve("v2"));
+        Files.writeString(user.resolve("v1/content.txt"), "older");
+        Files.writeString(user.resolve("v2/content.txt"), "latest");
+        var result = service.create("user1", "test", null, "v1");
+        assertEquals("v3", result.version());
+        assertEquals("older", Files.readString(Path.of(result.workspace()).resolve("content.txt")));
+        assertEquals("latest", Files.readString(user.resolve("v2/content.txt")));
+    }
+
+    @Test void recordsAutomaticallySelectedSourceBeforeRunningAgent() throws Exception {
+        var service = service("exit 7");
+        Path user = temporary.resolve("workspace/user1");
+        Files.createDirectories(user.resolve("v1"));
+        Files.createDirectories(user.resolve("v2"));
+        var recorded = new java.util.ArrayList<String>();
+        assertThrows(VersionService.RunFailure.class,
+                () -> service.create("user1", "test", null, null, recorded::add));
+        assertEquals(java.util.List.of("v2"), recorded);
+    }
+
+    @Test void rejectsMissingOrUnsafeSourceVersion() throws Exception {
+        var service = service("exit 0");
+        Path user = temporary.resolve("workspace/user1");
+        Files.createDirectories(user.resolve("v1"));
+        Files.createSymbolicLink(user.resolve("v2"), temporary);
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(VersionService.RunFailure.class,
+                () -> service.create("user1", "test", null, "v9")).status);
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(VersionService.RunFailure.class,
+                () -> service.create("user1", "test", null, "v2")).status);
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(VersionService.RunFailure.class,
+                () -> service.create("user1", "test", null, "../v1")).status);
+        assertFalse(Files.exists(user.resolve("v3")));
+    }
+
     @Test void namesAndChecksCleanupForJobContainers() throws Exception {
         var service = service("if [ \"$1\" = ps ]; then exit 0; fi\n" +
                 "[ \"$1 $2 $3 $4 $5 $6 $7\" = 'compose run --rm -T --name builder-job-test codex' ] || exit 9\n" +

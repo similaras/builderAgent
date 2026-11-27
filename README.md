@@ -154,6 +154,13 @@ prieigą bei užklausų dažnį prieš leidžiant ja naudotis iš išorės.
 
 Versija priklauso nuo esamų katalogų: naujam vartotojui sukuriama `v1`,
 kitu atveju ankstesnė versija rekursyviai kopijuojama į kitą katalogą.
+Pasirinktinai užklausoje pateik `"fromVersion":"v1"`, jei naują versiją reikia
+kopijuoti iš konkrečios to paties vartotojo versijos. Naujos versijos numeris
+vis tiek nustatomas pagal didžiausią esamą numerį. Nepateikus lauko arba nurodžius
+`null`, kopijuojama naujausia versija. Jei nurodyta versija neegzistuoja,
+darbas pažymimas `FAILED`, kai jį paima vykdytojas.
+Parinkta pradinė versija įrašoma į darbo `fromVersion` lauką; kuriant pirmąją
+versiją jis lieka `null`, nes ankstesnės versijos nėra.
 Esami katalogai su nuliais (pvz., `v001` ar `v0001`) ir toliau atpažįstami.
 Numeracija tęsiama ir po `v9999`. Pirma versija tuščia, kaip ir skripte;
 šablonas automatiškai nekopijuojamas.

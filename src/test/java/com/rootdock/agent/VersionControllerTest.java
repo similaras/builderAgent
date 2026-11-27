@@ -14,8 +14,9 @@ class VersionControllerTest {
     @Test void acceptsJobAndValidatesRequest() throws Exception {
         var service = mock(JobBuilderService.class);
         var id = UUID.randomUUID();
-        var job = new JobBuilderService.Job(id, "user1", "QUEUED", null, null, null, null, null, null, null);
-        when(service.submit("user1", "hello")).thenReturn(job);
+        var job = new JobBuilderService.Job(id, "user1", "QUEUED", null, null, null, null, null, null, null, null);
+        when(service.submit("user1", "hello", null)).thenReturn(job);
+        when(service.submit("user1", "hello", "v1")).thenReturn(job);
         when(service.get(id)).thenReturn(job);
         var mvc = MockMvcBuilders.standaloneSetup(new VersionController(service))
                 .setControllerAdvice(new ApiErrors()).build();
@@ -32,6 +33,13 @@ class VersionControllerTest {
         mvc.perform(post("/api/versions").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"userId\":\"user1\",\"prompt\":\" \"}"))
                 .andExpect(status().isBadRequest());
-        verify(service, times(1)).submit(anyString(), anyString());
+        mvc.perform(post("/api/versions").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"userId\":\"user1\",\"prompt\":\"hello\",\"fromVersion\":\"v1\"}"))
+                .andExpect(status().isAccepted());
+        mvc.perform(post("/api/versions").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"userId\":\"user1\",\"prompt\":\"hello\",\"fromVersion\":\"../v1\"}"))
+                .andExpect(status().isBadRequest());
+        verify(service).submit("user1", "hello", null);
+        verify(service).submit("user1", "hello", "v1");
     }
 }

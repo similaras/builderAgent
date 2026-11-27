@@ -20,7 +20,7 @@ public class VersionController {
 
     @PostMapping("/api/versions")
     public ResponseEntity<AcceptedJob> create(@Valid @RequestBody Request request) {
-        var job = jobs.submit(request.userId(), request.prompt());
+        var job = jobs.submit(request.userId(), request.prompt(), request.fromVersion());
         var response = new AcceptedJob(job.id(), job.userId(), job.status(), job.createdAt());
         return ResponseEntity.accepted().location(URI.create("/api/jobs/" + job.id())).body(response);
     }
@@ -32,5 +32,6 @@ public class VersionController {
 
     public record Request(
             @NotBlank @Pattern(regexp = "[A-Za-z0-9][A-Za-z0-9_-]{0,63}") String userId,
-            @NotBlank @Size(max = 32000) @Pattern(regexp = "[^\\x00]*") String prompt) {}
+            @NotBlank @Size(max = 32000) @Pattern(regexp = "[^\\x00]*") String prompt,
+            @Size(max = 32) @Pattern(regexp = "v[0-9]+") String fromVersion) {}
 }

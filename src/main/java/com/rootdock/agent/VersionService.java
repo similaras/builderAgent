@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Comparator;
+import java.util.function.Consumer;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantLock;
@@ -26,9 +27,21 @@ public class VersionService {
     }
 
     public Result create(String userId, String prompt, String containerName) {
+        return create(userId, prompt, containerName, null);
+    }
+
+    public Result create(String userId, String prompt, String containerName, String fromVersion) {
+        return create(userId, prompt, containerName, fromVersion, source -> {});
+    }
+
+    public Result create(String userId, String prompt, String containerName, String fromVersion,
+                         Consumer<String> recordSource) {
         if (userId == null || !userId.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
                 || prompt == null || prompt.isBlank() || prompt.length() > 32000 || prompt.indexOf('\0') >= 0) {
             throw new RunFailure(HttpStatus.BAD_REQUEST, "Invalid userId or prompt", null, null);
+        }
+        if (fromVersion != null && (fromVersion.length() > 32 || !fromVersion.matches("v[0-9]+"))) {
+            throw new RunFailure(HttpStatus.BAD_REQUEST, "Invalid fromVersion", null, null);
         }
         UserLock entry = locks.compute(userId, (key, current) -> {
             if (current == null) current = new UserLock();
@@ -53,11 +66,19 @@ public class VersionService {
                         .filter(path -> path.getFileName().toString().matches("v[0-9]+"))
                         .max(Comparator.comparingInt(VersionService::versionNumber)).orElse(null);
             }
+            Path source = previous;
+            if (fromVersion != null) {
+                source = user.resolve(fromVersion);
+                if (!Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)) {
+                    throw new RunFailure(HttpStatus.NOT_FOUND, "Source version not found", null, null);
+                }
+            }
+            if (source != null) recordSource.accept(source.getFileName().toString());
             int number = previous == null ? 1 : Math.addExact(versionNumber(previous), 1);
             version = "v" + number;
             destination = user.resolve(version);
             Files.createDirectory(destination);
-            if (previous != null) copy(previous, destination);
+            if (source != null) copy(source, destination);
             String output = containerName == null ? runner.run(destination, prompt) : runner.run(destination, prompt, containerName);
             return new Result(userId, version, destination.toString(), "DONE", output);
         } catch (RunFailure exception) {

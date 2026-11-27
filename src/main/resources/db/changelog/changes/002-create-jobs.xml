@@ -36,4 +36,10 @@
             <column name="id"/>
         </createIndex>
     </changeSet>
+
+    <changeSet id="003-add-job-from-version" author="builder">
+        <addColumn tableName="builder_jobs">
+            <column name="from_version" type="varchar(32)"/>
+        </addColumn>
+    </changeSet>
 </databaseChangeLog>

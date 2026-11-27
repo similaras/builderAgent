@@ -31,6 +31,9 @@ public class JobBuilderEntity {
     @Column(nullable = false, columnDefinition = "text")
     private String prompt;
 
+    @Column(name = "from_version", length = 32)
+    private String fromVersion;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     private JobStatus status;
@@ -65,15 +68,17 @@ public class JobBuilderEntity {
 
     protected JobBuilderEntity() {}
 
-    public JobBuilderEntity(String userId, String prompt) {
+    public JobBuilderEntity(String userId, String prompt, String fromVersion) {
         this.userId = userId;
         this.prompt = prompt;
+        this.fromVersion = fromVersion;
         this.status = JobStatus.QUEUED;
     }
 
     public UUID getId() { return id; }
     public String getUserId() { return userId; }
     public String getPrompt() { return prompt; }
+    public String getFromVersion() { return fromVersion; }
     public JobStatus getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
