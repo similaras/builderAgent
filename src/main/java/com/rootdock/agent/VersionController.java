@@ -7,6 +7,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.net.URI;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,13 +19,16 @@ public class VersionController {
     public VersionController(JobBuilderService jobs) { this.jobs = jobs; }
 
     @PostMapping("/api/versions")
-    public ResponseEntity<JobBuilderService.Job> create(@Valid @RequestBody Request request) {
+    public ResponseEntity<AcceptedJob> create(@Valid @RequestBody Request request) {
         var job = jobs.submit(request.userId(), request.prompt());
-        return ResponseEntity.accepted().location(URI.create("/api/jobs/" + job.id())).body(job);
+        var response = new AcceptedJob(job.id(), job.userId(), job.status(), job.createdAt());
+        return ResponseEntity.accepted().location(URI.create("/api/jobs/" + job.id())).body(response);
     }
 
     @GetMapping("/api/jobs/{id}")
     public JobBuilderService.Job get(@PathVariable UUID id) { return jobs.get(id); }
+
+    public record AcceptedJob(UUID id, String userId, String status, Instant createdAt) {}
 
     public record Request(
             @NotBlank @Pattern(regexp = "[A-Za-z0-9][A-Za-z0-9_-]{0,63}") String userId,

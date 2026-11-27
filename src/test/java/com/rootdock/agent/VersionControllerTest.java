@@ -22,7 +22,9 @@ class VersionControllerTest {
         mvc.perform(post("/api/versions").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"userId\":\"user1\",\"prompt\":\"hello\"}"))
                 .andExpect(status().isAccepted()).andExpect(header().string("Location", "/api/jobs/" + id))
-                .andExpect(jsonPath("$.status").value("QUEUED"));
+                .andExpect(jsonPath("$.status").value("QUEUED"))
+                .andExpect(jsonPath("$.startedAt").doesNotHaveJsonPath())
+                .andExpect(jsonPath("$.result").doesNotHaveJsonPath());
         mvc.perform(get("/api/jobs/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.toString()));
         mvc.perform(post("/api/versions").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"userId\":\"../escape\",\"prompt\":\"hello\"}"))
