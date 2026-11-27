@@ -1,0 +1,97 @@
+package com.rootdock.agent;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Comparator;
+import java.util.concurrent.locks.ReentrantLock;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+
+@Service
+public class VersionService {
+    private final RunnerProperties properties;
+    private final CodexRunner runner;
+    private final ReentrantLock[] locks = new ReentrantLock[256];
+
+    public VersionService(RunnerProperties properties, CodexRunner runner) {
+        this.properties = properties;
+        this.runner = runner;
+        for (int i = 0; i < locks.length; i++) locks[i] = new ReentrantLock();
+    }
+
+    public Result create(String userId, String prompt) {
+        if (userId == null || !userId.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
+                || prompt == null || prompt.isBlank() || prompt.length() > 32000 || prompt.indexOf('\0') >= 0) {
+            throw new RunFailure(HttpStatus.BAD_REQUEST, "Invalid userId or prompt", null, null);
+        }
+        ReentrantLock lock = locks[Math.floorMod(userId.hashCode(), locks.length)];
+        if (!lock.tryLock()) {
+            throw new RunFailure(HttpStatus.CONFLICT, "Another version is being created; retry later", null, null);
+        }
+        String version = null;
+        Path destination = null;
+        try {
+            Path root = properties.workspacePath();
+            Files.createDirectories(root);
+            Path user = root.resolve(userId);
+            if (Files.isSymbolicLink(user)) throw new IOException("User directory must not be a symbolic link");
+            Files.createDirectories(user);
+            Path previous;
+            try (var directories = Files.list(user)) {
+                previous = directories.filter(path -> Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS))
+                        .filter(path -> path.getFileName().toString().matches("v[0-9]{3,}"))
+                        .max(Comparator.comparingInt(VersionService::versionNumber)).orElse(null);
+            }
+            int number = previous == null ? 1 : Math.addExact(versionNumber(previous), 1);
+            version = "v%03d".formatted(number);
+            destination = user.resolve(version);
+            Files.createDirectory(destination);
+            if (previous != null) copy(previous, destination);
+            runner.run(destination, prompt);
+            return new Result(userId, version, destination.toString(), "DONE");
+        } catch (RunFailure exception) {
+            throw new RunFailure(exception.status, exception.getMessage(), version,
+                    destination == null ? null : destination.toString());
+        } catch (IOException | ArithmeticException | NumberFormatException exception) {
+            throw new RunFailure(HttpStatus.INTERNAL_SERVER_ERROR, "Could not prepare version workspace", version,
+                    destination == null ? null : destination.toString());
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private static int versionNumber(Path path) {
+        return Integer.parseInt(path.getFileName().toString().substring(1));
+    }
+
+    private static void copy(Path source, Path target) throws IOException {
+        Files.walkFileTree(source, new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) throws IOException {
+                Files.createDirectories(target.resolve(source.relativize(directory)));
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
+                Files.copy(file, target.resolve(source.relativize(file)), LinkOption.NOFOLLOW_LINKS);
+                return FileVisitResult.CONTINUE;
+            }
+        });
+    }
+
+    public record Result(String userId, String version, String workspace, String status) {}
+
+    static class RunFailure extends RuntimeException {
+        final HttpStatus status;
+        final String version;
+        final String workspace;
+        RunFailure(HttpStatus status, String message, String version, String workspace) {
+            super(message);
+            this.status = status;
+            this.version = version;
+            this.workspace = workspace;
+        }
+    }
+}

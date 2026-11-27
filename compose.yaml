@@ -1,0 +1,14 @@
+services:
+  codex:
+    build: .
+    working_dir: /workspace
+
+    volumes:
+      - ${WORKSPACE_PATH:-./workspace}:/workspace
+
+    environment:
+      CODEX_API_KEY: ${OPENAI_API_KEY}
+
+    tty: false
+    stdin_open: false
+    privileged: false

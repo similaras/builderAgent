@@ -1,0 +1,8 @@
+.env
+.DS_Store
+target/
+wrokspace/
+wrokspaces/
+
+# IDE
+.idea/
