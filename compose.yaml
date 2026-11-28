@@ -42,7 +42,7 @@ services:
     privileged: false
 
   preview-nginx:
-    image: nginx:alpine
+    image: nginx:1.30.8-alpine
   #profiles: ["preview"]
     depends_on:
       - api
