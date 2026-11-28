@@ -45,6 +45,7 @@ services:
     image: nginx:alpine
   #profiles: ["preview"]
     depends_on:
+      - api
       - preview-php
     ports:
       - "127.0.0.1:${PREVIEW_PORT:-9090}:80"

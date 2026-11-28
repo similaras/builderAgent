@@ -123,16 +123,19 @@ ir įtrauk jį į pagrindinį changelog. Jau įvykdytų changeset nekeisk.
 Paleisk peržiūros konteinerius:
 
 ```sh
-docker compose --profile preview up -d preview-nginx preview-php
+docker compose up -d preview-nginx
 ```
 
-Atidaryk `http://user1.preview.localhost:8090/`. PHP konteineryje veikiantis
+Atidaryk `http://user1.preview.localhost:9090/`. PHP konteineryje veikiantis
 Apache skaito projektų `.htaccess` taisykles. Po sėkmingo darbo `latest`
 nuoroda atnaujinama į naują versiją; nepavykusio darbo versija nerodoma.
 Iki šios funkcijos sukurtoms versijoms nuorodą galima sukurti rankiniu būdu,
 pavyzdžiui, `ln -s v7 workspace/user1/latest`. Subdomene palaikomos mažosios
 raidės, skaičiai ir brūkšneliai. Jei naršyklė neranda `*.localhost`, patikrink su
-`curl --resolve user1.preview.localhost:8090:127.0.0.1 http://user1.preview.localhost:8090/`.
+`curl --resolve user1.preview.localhost:9090:127.0.0.1 http://user1.preview.localhost:9090/`.
+
+API pasiekiamas per `http://localhost:9090/api/`, o Java aplikacija tiesiogiai
+per `http://localhost:8080/api/`. Peržiūros prievadą keičia `PREVIEW_PORT`.
 
 Peržiūra skirta vietiniam testavimui: PHP procesas gali skaityti visą `workspace`,
 todėl joje nevykdyk nepatikimų projektų. Konteineriai apriboti tik skaitymu,
