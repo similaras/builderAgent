@@ -19,6 +19,7 @@ public class ApiErrors {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ProblemDetail validation(MethodArgumentNotValidException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
-                "userId: 1–64 letters, digits, underscores or hyphens (first character alphanumeric); prompt: 1–32000 characters, nonblank, no NUL; fromVersion: optional, v followed by digits, max 32 characters");
+                "Invalid request fields: " + exception.getBindingResult().getFieldErrors().stream()
+                        .map(error -> error.getField()).distinct().sorted().collect(java.util.stream.Collectors.joining(", ")));
     }
 }

@@ -11,6 +11,21 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class VersionControllerTest {
+    @Test void initializesProjectAndValidatesRequest() throws Exception {
+        var versions = mock(VersionService.class);
+        when(versions.initiate("user2", "project1"))
+                .thenReturn(new VersionService.InitiatedVersion("user2", "project1", "v1"));
+        var mvc = MockMvcBuilders.standaloneSetup(new VersionController(mock(JobBuilderService.class), versions))
+                .setControllerAdvice(new ApiErrors()).build();
+        mvc.perform(post("/api/versions/initiate").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"userId\":\"user2\",\"project\":\"project1\"}"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.version").value("v1"));
+        mvc.perform(post("/api/versions/initiate").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"userId\":\"user2\",\"project\":\"../project1\"}"))
+                .andExpect(status().isBadRequest());
+        verify(versions).initiate("user2", "project1");
+        verifyNoMoreInteractions(versions);
+    }
     @Test void acceptsJobAndValidatesRequest() throws Exception {
         var service = mock(JobBuilderService.class);
         var id = UUID.randomUUID();
@@ -18,7 +33,7 @@ class VersionControllerTest {
         when(service.submit("user1", "hello", null)).thenReturn(job);
         when(service.submit("user1", "hello", "v1")).thenReturn(job);
         when(service.get(id)).thenReturn(job);
-        var mvc = MockMvcBuilders.standaloneSetup(new VersionController(service))
+        var mvc = MockMvcBuilders.standaloneSetup(new VersionController(service, mock(VersionService.class)))
                 .setControllerAdvice(new ApiErrors()).build();
         mvc.perform(post("/api/versions").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"userId\":\"user1\",\"prompt\":\"hello\"}"))

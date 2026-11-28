@@ -39,6 +39,34 @@ class VersionServiceTest {
         assertFalse(Files.exists(temporary.resolve("forbidden")));
     }
 
+    @Test void initializesProjectAndDoesNotOverwriteExistingVersion() throws Exception {
+        var service = service("exit 0");
+        Path project = temporary.resolve("workspace/projects/project1");
+        Files.createDirectories(project.resolve("nested"));
+        Files.writeString(project.resolve("nested/index.php"), "template");
+        var result = service.initiate("user2", "project1");
+        assertEquals("v1", result.version());
+        assertEquals("template", Files.readString(temporary.resolve("workspace/user2/v1/nested/index.php")));
+        assertEquals(HttpStatus.CONFLICT, assertThrows(VersionService.RunFailure.class,
+                () -> service.initiate("user2", "project1")).status);
+        assertEquals("template", Files.readString(project.resolve("nested/index.php")));
+    }
+
+    @Test void rejectsUnsafeOrMissingProject() throws Exception {
+        var service = service("exit 0");
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(VersionService.RunFailure.class,
+                () -> service.initiate("user1", "../escape")).status);
+        assertEquals(HttpStatus.BAD_REQUEST, assertThrows(VersionService.RunFailure.class,
+                () -> service.initiate("projects", "project1")).status);
+        assertEquals(HttpStatus.NOT_FOUND, assertThrows(VersionService.RunFailure.class,
+                () -> service.initiate("user1", "missing")).status);
+        Path project = temporary.resolve("workspace/projects/project1");
+        Files.createDirectories(project);
+        Files.createSymbolicLink(project.resolve("external"), temporary);
+        assertThrows(VersionService.RunFailure.class, () -> service.initiate("user1", "project1"));
+        assertFalse(Files.exists(temporary.resolve("workspace/user1/v1")));
+    }
+
     @Test void keepsFailedVersionAndReturnsFailure() throws Exception {
         var service = service("exit 7");
         var error = assertThrows(VersionService.RunFailure.class, () -> service.create("user1", "test"));
