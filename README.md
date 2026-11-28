@@ -120,6 +120,18 @@ ir įtrauk jį į pagrindinį changelog. Jau įvykdytų changeset nekeisk.
 
 ## Nauja versija
 
+Pirmai versijai sukurti nukopijuok šabloną iš `workspace/projects/{project}`:
+
+```sh
+curl --fail-with-body http://localhost:8080/api/versions/initiate \
+  -H 'Content-Type: application/json' \
+  -d '{"userId":"user2","project":"project1"}'
+```
+
+Sukuriamas `workspace/user2/v1`, grąžinamas HTTP 201 su `userId`, `project` ir
+`version`. Jei vartotojas jau turi versiją, grąžinamas HTTP 409; jei šablono nėra,
+HTTP 404. Vartotojo vardas `projects` rezervuotas šablonų katalogui.
+
 ```sh
 curl --fail-with-body http://localhost:8080/api/versions \
   -H 'Content-Type: application/json' \
@@ -167,6 +179,9 @@ Numeracija tęsiama ir po `v9999`. Pirma versija tuščia, kaip ir skripte;
 
 Vykdoma `docker compose run --rm -T codex <prompt>` su `WORKSPACE_PATH`,
 nurodančiu naują katalogą. Promptas perduodamas kaip atskiras proceso argumentas.
+Agento konteineryje yra PHP CLI, todėl jis gali tikrinti PHP sintaksę ir paleisti
+vietinį PHP serverį šablonams patikrinti. Pakeitus Dockerfile, agento atvaizdą
+atnaujink komanda `docker compose --profile agent build codex`.
 Standartinė įvestis uždaroma, galutinis atsakymas išsaugomas duomenų bazėje,
 o vykdymo pranešimai rodomi aplikacijos žurnale.
 Užklausa baigiasi įrašius darbą į eilę; agentas paleidžiamas fone.
