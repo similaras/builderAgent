@@ -46,6 +46,7 @@ class VersionServiceTest {
         Files.writeString(project.resolve("nested/index.php"), "template");
         var result = service.initiate("user2", "project1");
         assertEquals("v1", result.version());
+        assertEquals(Path.of("v1"), Files.readSymbolicLink(temporary.resolve("workspace/user2/latest")));
         assertEquals("template", Files.readString(temporary.resolve("workspace/user2/v1/nested/index.php")));
         assertEquals(HttpStatus.CONFLICT, assertThrows(VersionService.RunFailure.class,
                 () -> service.initiate("user2", "project1")).status);
@@ -74,6 +75,17 @@ class VersionServiceTest {
         assertEquals("v1", error.version);
         assertTrue(Files.isDirectory(Path.of(error.workspace)));
         assertEquals("v2", assertThrows(VersionService.RunFailure.class, () -> service.create("user1", "retry")).version);
+    }
+
+    @Test void latestPointsToLastSuccessfulVersion() throws Exception {
+        var service = service("exit 0");
+        assertEquals("v1", service.create("user1", "first").version());
+        assertEquals("v2", service.create("user1", "second").version());
+        Path latest = temporary.resolve("workspace/user1/latest");
+        assertEquals(Path.of("v2"), Files.readSymbolicLink(latest));
+        Files.writeString(temporary.resolve("fake-docker"), "#!/bin/sh\nexit 7\n");
+        assertThrows(VersionService.RunFailure.class, () -> service.create("user1", "fails"));
+        assertEquals(Path.of("v2"), Files.readSymbolicLink(latest));
     }
 
     @Test void rejectsTraversalAndSymlinkUserDirectory() throws Exception {

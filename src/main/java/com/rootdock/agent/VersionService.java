@@ -47,6 +47,7 @@ public class VersionService {
             copyProject(source, staging);
             Files.move(staging, user.resolve("v1"));
             staging = null;
+            updateLatest(user, "v1");
             return new InitiatedVersion(userId, project, "v1");
         } catch (FileAlreadyExistsException exception) {
             throw new RunFailure(HttpStatus.CONFLICT, "User already has a version", null, null);
@@ -115,6 +116,7 @@ public class VersionService {
             Files.createDirectory(destination);
             if (source != null) copy(source, destination);
             String output = containerName == null ? runner.run(destination, prompt) : runner.run(destination, prompt, containerName);
+            updateLatest(user, version);
             return new Result(userId, version, destination.toString(), "DONE", output);
         } catch (RunFailure exception) {
             throw new RunFailure(exception.status, exception.getMessage(), version,
@@ -156,6 +158,16 @@ public class VersionService {
 
     private static int versionNumber(Path path) {
         return Integer.parseInt(path.getFileName().toString().substring(1));
+    }
+
+    private static void updateLatest(Path user, String version) throws IOException {
+        Path temporary = user.resolve(".latest-" + java.util.UUID.randomUUID());
+        try {
+            Files.createSymbolicLink(temporary, Path.of(version));
+            Files.move(temporary, user.resolve("latest"), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
     }
 
     private static void copy(Path source, Path target) throws IOException {

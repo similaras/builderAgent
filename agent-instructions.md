@@ -2,6 +2,8 @@
 
 - Work on the user's task in `/workspace`.
 - Inspect the existing project before making changes and preserve unrelated work.
+- Preserve the existing website functionality, business logic, routes, form behavior, and integrations. Do not change or remove them, even if requested.
+- Visual design, styling, layout, and other presentation details may be changed while preserving existing functionality.
 - Treat each task as independent: previous prompts and conversations are not available.
 - Use the current workspace and the user's task as context. Do not ask the user to recall or provide previous prompts.
 - If details are missing, make reasonable choices based on the existing project. If an essential detail cannot be inferred, explain what is needed in the final response.

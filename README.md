@@ -118,6 +118,26 @@ vartotojų į ją dar neįrašo ir autentifikacijos ji nesuteikia.
 Naujoms lentelėms pridėk naują XML failą `db/changelog/changes/` kataloge
 ir įtrauk jį į pagrindinį changelog. Jau įvykdytų changeset nekeisk.
 
+## Vietinė PHP peržiūra
+
+Paleisk peržiūros konteinerius:
+
+```sh
+docker compose --profile preview up -d preview-nginx preview-php
+```
+
+Atidaryk `http://user1.preview.localhost:8090/`. PHP konteineryje veikiantis
+Apache skaito projektų `.htaccess` taisykles. Po sėkmingo darbo `latest`
+nuoroda atnaujinama į naują versiją; nepavykusio darbo versija nerodoma.
+Iki šios funkcijos sukurtoms versijoms nuorodą galima sukurti rankiniu būdu,
+pavyzdžiui, `ln -s v7 workspace/user1/latest`. Subdomene palaikomos mažosios
+raidės, skaičiai ir brūkšneliai. Jei naršyklė neranda `*.localhost`, patikrink su
+`curl --resolve user1.preview.localhost:8090:127.0.0.1 http://user1.preview.localhost:8090/`.
+
+Peržiūra skirta vietiniam testavimui: PHP procesas gali skaityti visą `workspace`,
+todėl joje nevykdyk nepatikimų projektų. Konteineriai apriboti tik skaitymu,
+o prievadas pasiekiamas tik per localhost.
+
 ## Nauja versija
 
 Pirmai versijai sukurti nukopijuok šabloną iš `workspace/projects/{project}`:
