@@ -1,5 +1,7 @@
 package com.rootdock.agent;
 
+import com.rootdock.agent.project.ProjectService;
+
 import com.rootdock.agent.jobs.JobBuilderService;
 import com.rootdock.agent.security.UserRequestScope;
 
@@ -17,36 +19,34 @@ class VersionControllerTest {
         var user = mock(UserRequestScope.class);
         when(user.getUserId()).thenReturn(USER_ID);
         var versions = mock(VersionService.class);
-        when(versions.initiate("11111111-1111-4111-8111-111111111111", "project1"))
-                .thenReturn(new VersionService.InitiatedVersion("11111111-1111-4111-8111-111111111111", "project1", "v1"));
-        var mvc = MockMvcBuilders.standaloneSetup(new VersionController(mock(JobBuilderService.class), versions, user))
+        var projects = mock(ProjectService.class);
+        when(projects.initiate("11111111-1111-4111-8111-111111111111", "mysite", "project1"))
+                .thenReturn(new VersionService.InitiatedVersion("11111111-1111-4111-8111-111111111111", "project1", "v1", "mysite"));
+        var mvc = MockMvcBuilders.standaloneSetup(new VersionController(mock(JobBuilderService.class), versions, user, projects))
                 .setControllerAdvice(new ApiErrors()).build();
         mvc.perform(post("/api/versions/initiate").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"userId\":\"11111111-1111-4111-8111-111111111111\",\"project\":\"project1\"}"))
+                .content("{\"projectSlug\":\"mysite\",\"project\":\"project1\"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.version").value("v1"));
         mvc.perform(post("/api/versions/initiate").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"userId\":\"11111111-1111-4111-8111-111111111111\",\"project\":\"../project1\"}"))
+                .content("{\"projectSlug\":\"mysite\",\"project\":\"../project1\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
                 .andExpect(jsonPath("$.referenceId").isNotEmpty()).andExpect(jsonPath("$.messageArguments[0]").exists());
-        mvc.perform(post("/api/versions/initiate").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"userId\":\"22222222-2222-4222-8222-222222222222\",\"project\":\"project1\"}"))
-                .andExpect(status().isForbidden());
-        verify(versions).initiate("11111111-1111-4111-8111-111111111111", "project1");
-        verifyNoMoreInteractions(versions);
+        verify(projects).initiate("11111111-1111-4111-8111-111111111111", "mysite", "project1");
+        verifyNoMoreInteractions(projects);
     }
     @Test void acceptsJobAndValidatesRequest() throws Exception {
         var user = mock(UserRequestScope.class);
         when(user.getUserId()).thenReturn(USER_ID);
         var service = mock(JobBuilderService.class);
         var id = UUID.randomUUID();
-        var job = new JobBuilderService.Job(id, "11111111-1111-4111-8111-111111111111", "QUEUED", null, null, null, null, null, null, null, null);
-        when(service.submit("11111111-1111-4111-8111-111111111111", "hello", null)).thenReturn(job);
-        when(service.submit("11111111-1111-4111-8111-111111111111", "hello", "v1")).thenReturn(job);
+        var job = new JobBuilderService.Job(id, "11111111-1111-4111-8111-111111111111", "mysite", "QUEUED", null, null, null, null, null, null, null, null);
+        when(service.submit("11111111-1111-4111-8111-111111111111", "mysite", "hello", null)).thenReturn(job);
+        when(service.submit("11111111-1111-4111-8111-111111111111", "mysite", "hello", "v1")).thenReturn(job);
         when(service.get(id)).thenReturn(job);
-        var mvc = MockMvcBuilders.standaloneSetup(new VersionController(service, mock(VersionService.class), user))
+        var mvc = MockMvcBuilders.standaloneSetup(new VersionController(service, mock(VersionService.class), user, mock(ProjectService.class)))
                 .setControllerAdvice(new ApiErrors()).build();
         mvc.perform(post("/api/versions").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"userId\":\"11111111-1111-4111-8111-111111111111\",\"prompt\":\"hello\"}"))
+                .content("{\"projectSlug\":\"mysite\",\"userId\":\"11111111-1111-4111-8111-111111111111\",\"prompt\":\"hello\"}"))
                 .andExpect(status().isAccepted()).andExpect(header().string("Location", "/api/jobs/" + id))
                 .andExpect(jsonPath("$.status").value("QUEUED"))
                 .andExpect(jsonPath("$.startedAt").doesNotHaveJsonPath())
@@ -56,21 +56,21 @@ class VersionControllerTest {
         mvc.perform(get("/api/jobs/" + id)).andExpect(status().isNotFound());
         when(user.getUserId()).thenReturn(USER_ID);
         mvc.perform(post("/api/versions").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"userId\":\"22222222-2222-4222-8222-222222222222\",\"prompt\":\"hello\"}"))
+                .content("{\"projectSlug\":\"mysite\",\"userId\":\"22222222-2222-4222-8222-222222222222\",\"prompt\":\"hello\"}"))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/versions").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"userId\":\"../escape\",\"prompt\":\"hello\"}"))
+                .content("{\"projectSlug\":\"mysite\",\"userId\":\"../escape\",\"prompt\":\"hello\"}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/versions").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"userId\":\"11111111-1111-4111-8111-111111111111\",\"prompt\":\" \"}"))
+                .content("{\"projectSlug\":\"mysite\",\"userId\":\"11111111-1111-4111-8111-111111111111\",\"prompt\":\" \"}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/versions").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"userId\":\"11111111-1111-4111-8111-111111111111\",\"prompt\":\"hello\",\"fromVersion\":\"v1\"}"))
+                .content("{\"projectSlug\":\"mysite\",\"userId\":\"11111111-1111-4111-8111-111111111111\",\"prompt\":\"hello\",\"fromVersion\":\"v1\"}"))
                 .andExpect(status().isAccepted());
         mvc.perform(post("/api/versions").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"userId\":\"11111111-1111-4111-8111-111111111111\",\"prompt\":\"hello\",\"fromVersion\":\"../v1\"}"))
+                .content("{\"projectSlug\":\"mysite\",\"userId\":\"11111111-1111-4111-8111-111111111111\",\"prompt\":\"hello\",\"fromVersion\":\"../v1\"}"))
                 .andExpect(status().isBadRequest());
-        verify(service).submit("11111111-1111-4111-8111-111111111111", "hello", null);
-        verify(service).submit("11111111-1111-4111-8111-111111111111", "hello", "v1");
+        verify(service).submit("11111111-1111-4111-8111-111111111111", "mysite", "hello", null);
+        verify(service).submit("11111111-1111-4111-8111-111111111111", "mysite", "hello", "v1");
     }
 }

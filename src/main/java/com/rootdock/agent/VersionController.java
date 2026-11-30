@@ -1,5 +1,7 @@
 package com.rootdock.agent;
 
+import com.rootdock.agent.project.ProjectService;
+
 import com.rootdock.agent.jobs.JobBuilderService;
 import com.rootdock.agent.security.UserRequestScope;
 
@@ -20,24 +22,27 @@ public class VersionController {
     private final JobBuilderService jobs;
     private final VersionService versions;
     private final UserRequestScope userRequestScope;
+    private final ProjectService projects;
 
-    public VersionController(JobBuilderService jobs, VersionService versions, UserRequestScope userRequestScope) {
+    public VersionController(JobBuilderService jobs, VersionService versions, UserRequestScope userRequestScope, ProjectService projects) {
         this.jobs = jobs;
         this.versions = versions;
         this.userRequestScope = userRequestScope;
+        this.projects = projects;
     }
 
     @PostMapping("/api/versions/initiate")
     public ResponseEntity<VersionService.InitiatedVersion> initiate(@Valid @RequestBody InitiateRequest request) {
-        //requireOwner(request.userId());
-        return ResponseEntity.status(201).body(versions.initiate(request.userId(), request.project()));
+        String userId = userRequestScope.getUserId().toString();
+        return ResponseEntity.status(201).body(projects.initiate(userId, request.projectSlug(), request.project()));
     }
 
     @PostMapping("/api/versions")
     public ResponseEntity<AcceptedJob> create(@Valid @RequestBody Request request) {
         requireOwner(request.userId());
-        var job = jobs.submit(request.userId(), request.prompt(), request.fromVersion());
-        var response = new AcceptedJob(job.id(), job.userId(), job.status(), job.createdAt());
+        projects.requireOwner(request.userId(), request.projectSlug());
+        var job = jobs.submit(request.userId(), request.projectSlug(), request.prompt(), request.fromVersion());
+        var response = new AcceptedJob(job.id(), job.userId(), job.projectSlug(), job.status(), job.createdAt());
         return ResponseEntity.accepted().location(URI.create("/api/jobs/" + job.id())).body(response);
     }
 
@@ -52,14 +57,15 @@ public class VersionController {
         if (!userRequestScope.getUserId().toString().equals(requestedUserId)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "User does not match token");
     }
 
-    public record AcceptedJob(UUID id, String userId, String status, Instant createdAt) {}
+    public record AcceptedJob(UUID id, String userId, String projectSlug, String status, Instant createdAt) {}
 
     public record Request(
             @NotBlank @Pattern(regexp = "(?!(?i:projects)$)[A-Za-z0-9][A-Za-z0-9_-]{0,63}") String userId,
+            @NotBlank @Pattern(regexp = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?") String projectSlug,
             @NotBlank @Size(max = 32000) @Pattern(regexp = "[^\\x00]*") String prompt,
             @Size(max = 32) @Pattern(regexp = "v[0-9]+") String fromVersion) {}
 
     public record InitiateRequest(
-            @NotBlank @Pattern(regexp = "(?!(?i:projects)$)[A-Za-z0-9][A-Za-z0-9_-]{0,63}") String userId,
+            @NotBlank @Pattern(regexp = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?") String projectSlug,
             @NotBlank @Pattern(regexp = "[A-Za-z0-9][A-Za-z0-9_-]{0,63}") String project) {}
 }

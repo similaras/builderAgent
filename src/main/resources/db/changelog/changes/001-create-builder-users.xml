@@ -12,4 +12,14 @@
             </column>
         </createTable>
     </changeSet>
+    <changeSet id="005-create-builder-projects" author="builder">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="builder_projects"/></not></preConditions>
+        <createTable tableName="builder_projects">
+            <column name="project_slug" type="varchar(63)"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="user_id" type="varchar(64)"><constraints nullable="false"/></column>
+        </createTable>
+        <createIndex tableName="builder_projects" indexName="idx_builder_projects_user">
+            <column name="user_id"/>
+        </createIndex>
+    </changeSet>
 </databaseChangeLog>

@@ -28,6 +28,9 @@ public class JobBuilderEntity {
     @Column(name = "user_id", nullable = false, length = 64)
     private String userId;
 
+    @Column(name = "project_slug", length = 63)
+    private String projectSlug;
+
     @Column(nullable = false, columnDefinition = "text")
     private String prompt;
 
@@ -68,8 +71,9 @@ public class JobBuilderEntity {
 
     protected JobBuilderEntity() {}
 
-    public JobBuilderEntity(String userId, String prompt, String fromVersion) {
+    public JobBuilderEntity(String userId, String projectSlug, String prompt, String fromVersion) {
         this.userId = userId;
+        this.projectSlug = projectSlug;
         this.prompt = prompt;
         this.fromVersion = fromVersion;
         this.status = JobStatus.QUEUED;
@@ -77,6 +81,7 @@ public class JobBuilderEntity {
 
     public UUID getId() { return id; }
     public String getUserId() { return userId; }
+    public String getProjectSlug() { return projectSlug; }
     public String getPrompt() { return prompt; }
     public String getFromVersion() { return fromVersion; }
     public JobStatus getStatus() { return status; }

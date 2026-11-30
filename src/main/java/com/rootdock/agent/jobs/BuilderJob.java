@@ -78,7 +78,11 @@ public class BuilderJob {
 
     private void execute(JobBuilderDao.PendingJob job) {
         try {
-            var result = versions.create(job.userId(), job.prompt(), containerName(job.id()), job.fromVersion(),
+            if (job.projectSlug() == null) {
+                jobDao.fail(job.id(), null, null, "Legacy job has no project slug; submit it again");
+                return;
+            }
+            var result = versions.create(job.projectSlug(), job.prompt(), containerName(job.id()), job.fromVersion(),
                     source -> jobDao.recordSourceVersion(job.id(), source));
             jobDao.complete(job.id(), result.version(), result.workspace(), result.output());
         } catch (VersionService.RunFailure failure) {

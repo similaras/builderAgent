@@ -22,8 +22,8 @@ public class JobBuilderDao {
         this.dataSource = dataSource;
     }
 
-    public UUID insert(String userId, String prompt, String fromVersion) {
-        return repository.saveAndFlush(new JobBuilderEntity(userId, prompt, fromVersion)).getId();
+    public UUID insert(String userId, String projectSlug, String prompt, String fromVersion) {
+        return repository.saveAndFlush(new JobBuilderEntity(userId, projectSlug, prompt, fromVersion)).getId();
     }
 
     public Optional<JobBuilderEntity> findById(UUID id) {
@@ -39,10 +39,10 @@ public class JobBuilderDao {
         var jobs = jdbc.query("""
                 UPDATE builder_jobs SET status='RUNNING', started_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP
                 WHERE id=(SELECT j.id FROM builder_jobs j WHERE j.status='QUEUED'
-                  AND NOT EXISTS (SELECT 1 FROM builder_jobs running WHERE running.user_id=j.user_id AND running.status='RUNNING')
+                  AND NOT EXISTS (SELECT 1 FROM builder_jobs running WHERE running.project_slug=j.project_slug AND running.status='RUNNING')
                   ORDER BY j.created_at, j.id LIMIT 1 FOR UPDATE SKIP LOCKED)
-                RETURNING id, user_id, prompt, from_version
-                """, (rs, row) -> new PendingJob(rs.getObject("id", UUID.class), rs.getString("user_id"), rs.getString("prompt"), rs.getString("from_version")));
+                RETURNING id, user_id, project_slug, prompt, from_version
+                """, (rs, row) -> new PendingJob(rs.getObject("id", UUID.class), rs.getString("user_id"), rs.getString("project_slug"), rs.getString("prompt"), rs.getString("from_version")));
         return jobs.stream().findFirst();
     }
 
@@ -82,7 +82,7 @@ public class JobBuilderDao {
         }
     }
 
-    public record PendingJob(UUID id, String userId, String prompt, String fromVersion) {}
+    public record PendingJob(UUID id, String userId, String projectSlug, String prompt, String fromVersion) {}
 
     public static final class WorkerLock implements AutoCloseable {
         private final Connection connection;

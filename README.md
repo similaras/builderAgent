@@ -162,18 +162,18 @@ Pirmai versijai sukurti nukopijuok šabloną iš `workspace/projects/{project}`:
 curl --fail-with-body http://localhost:8080/api/versions/initiate \
   -H "Authorization: Bearer $CUSTOMER_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"userId":"11111111-1111-4111-8111-111111111111","project":"project1"}'
+  -d '{"projectSlug":"mano-projektas","project":"project1"}'
 ```
 
-Sukuriamas `workspace/{userId}/v1`, grąžinamas HTTP 201 su `userId`, `project` ir
-`version`. Jei vartotojas jau turi versiją, grąžinamas HTTP 409; jei šablono nėra,
+Sukuriamas `workspace/{projectSlug}/v1`, grąžinamas HTTP 201 su `userId`, `project` ir
+`version`. Jei slug jau naudojamas, grąžinamas HTTP 409; jei šablono nėra,
 HTTP 404. Vartotojo vardas `projects` rezervuotas šablonų katalogui.
 
 ```sh
 curl --fail-with-body http://localhost:8080/api/versions \
   -H "Authorization: Bearer $CUSTOMER_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"userId":"11111111-1111-4111-8111-111111111111","prompt":"Pakeisk puslapio dizainą į melsvą"}'
+  -d '{"userId":"11111111-1111-4111-8111-111111111111","projectSlug":"mano-projektas","prompt":"Pakeisk puslapio dizainą į melsvą"}'
 ```
 
 Užklausa įrašoma į PostgreSQL eilę. Atsakymas: HTTP 202, `Location` antraštėje
@@ -191,8 +191,7 @@ Būseną tikrink su `GET /api/jobs/{id}`. Būsenos: `QUEUED`, `RUNNING`, `DONE`,
 `FAILED`; baigtame darbe pateikiama versija, katalogas ir agento atsakymas
 `result` lauke arba klaidos pranešimas. Agentų atsakymai ribojami iki 1 MiB;
 viršijus šią ribą darbas pažymimas nepavykusiu.
-Tas pats vartotojas vienu metu vykdo tik vieną darbą. Kiti jo darbai laukia,
-o kitų vartotojų darbai gali vykti lygiagrečiai. Vienu metu vykdomų darbų
+Tam pačiam projektui vienu metu vykdomas vienas darbas; skirtingų projektų darbai gali vykti lygiagrečiai. Vienu metu vykdomų darbų
 skaičius nustatomas `RUNNER_MAX_CONCURRENT_JOBS` (numatytoji reikšmė `3`),
 eilės tikrinimo intervalas – `RUNNER_JOB_POLL_INTERVAL` (numatytoji `2s`).
 Periodinis `BuilderJob` patikrina eilę ir paleidžia darbus, kai yra laisvų vietų.
@@ -200,13 +199,12 @@ Eilė yra PostgreSQL ir išlieka perkrovus API. Perkrovus API, nutrūkę `RUNNIN
 darbai pažymimi `FAILED` po jų konteinerių pašalinimo; jie automatiškai
 nekartojami. Vienai bazei ir darbo katalogui paleisk tik vieną API egzempliorių.
 Eilė neturi maksimalaus dydžio: būtina riboti užklausų dažnį prieš leidžiant ja
-naudotis iš išorės. Darbai ir katalogai atskiriami pagal customer UUID, bet ne
-pagal `accountId`. PHP peržiūrai JWT autentifikacija netaikoma.
+naudotis iš išorės. Projektai priklauso customer UUID, o katalogai atskiriami pagal `projectSlug`. PHP peržiūrai JWT autentifikacija netaikoma.
 
-Versija priklauso nuo esamų katalogų: naujam vartotojui sukuriama `v1`,
+Versija priklauso nuo esamų projekto katalogų: naujam projektui sukuriama `v1`,
 kitu atveju ankstesnė versija rekursyviai kopijuojama į kitą katalogą.
 Pasirinktinai užklausoje pateik `"fromVersion":"v1"`, jei naują versiją reikia
-kopijuoti iš konkrečios to paties vartotojo versijos. Naujos versijos numeris
+kopijuoti iš konkrečios to paties projekto versijos. Naujos versijos numeris
 vis tiek nustatomas pagal didžiausią esamą numerį. Nepateikus lauko arba nurodžius
 `null`, kopijuojama naujausia versija. Jei nurodyta versija neegzistuoja,
 darbas pažymimas `FAILED`, kai jį paima vykdytojas.
@@ -228,7 +226,7 @@ Užklausa baigiasi įrašius darbą į eilę; agentas paleidžiamas fone.
 `userId`: 1–64 lotyniškos raidės, skaičiai, `_` arba `-`, pirmas simbolis raidė
 ar skaičius. `prompt`: netuščias, iki 32000 simbolių, be NUL.
 
-Klaidos grąžinamos `application/problem+json`: 400 netinkama įvestis,
+Klaidos grąžinamos `application/json`: 400 netinkama įvestis,
 409 tuo metu kuriama versija, 502 Docker/Codex klaida, 504 viršyta laiko riba,
 503 nutrauktas vykdymas, 500 katalogų paruošimo klaida.
 Po nesėkmės katalogas paliekamas, kaip skripte; atsakyme pateikiama versija ir
@@ -366,3 +364,23 @@ curl -sS https://api.openai.com/v1/images/generations \
   }' \
 | jq -r '.data[0].b64_json' \
 | base64 --decode > ./workspace/user1/public/images/hero.webp
+
+Projektai identifikuojami unikaliu `projectSlug`: mažosios raidės, skaitmenys ir
+vidiniai brūkšneliai, iki 63 simbolių. Jis naudojamas peržiūros adrese
+`http://{projectSlug}.preview.localhost:9090/` ir kataloge `workspace/{projectSlug}`.
+Tas pats `userId` gali turėti kelis projektus. Inicijuojant projektą `userId` gaunamas iš JWT; redagavimo užklausos `userId` turi su juo sutapti. Redaguoti galima tik tam naudotojui priklausantį projektą.
+
+Abiejose užklausose būtinas `projectSlug`; inicijuojant `userId` nurodyti nereikia:
+
+```json
+{"projectSlug":"mano-projektas","project":"project1"}
+```
+
+```json
+{"userId":"11111111-1111-4111-8111-111111111111","projectSlug":"mano-projektas","prompt":"Pakeisk dizainą"}
+```
+
+Esami projektų katalogai automatiškai nepriskiriami savininkams: prieš juos
+naudojant reikia patikimai nustatyti savininką ir įrašyti `project_slug` bei
+`user_id` į `core.builder_projects`. Seni eilėje esantys darbai be slug bus
+pažymėti kaip nesėkmingi ir turės būti pateikti iš naujo.
