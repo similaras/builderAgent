@@ -143,22 +143,37 @@ o prievadas pasiekiamas tik per localhost.
 
 ## Nauja versija
 
+API užklausoms reikia RootDock `CUSTOMER` prieigos JWT. Į `.env` įrašyk tuos
+pačius customer access rakto nustatymus kaip RootDock aplikacijoje:
+
+```properties
+SECURITY_JWT_CUSTOMER_ACCESS_CURRENT_KID=c1
+SECURITY_JWT_CUSTOMER_ACCESS_KEYS_c1=<base64-koduotas-raktas>
+```
+
+Raktas turi būti bent 256 bitų. Prieš paleidžiant API jis privalo būti
+nustatytas; pavyzdžiuose `CUSTOMER_TOKEN` yra RootDock išduotas JWT, o `userId`
+privalo sutapti su tokeno `sub` (customer UUID). Galiojančio tokeno `accountId`
+prieinamas per `AccountRequestScope`, o `userId` – per `UserRequestScope`.
+
 Pirmai versijai sukurti nukopijuok šabloną iš `workspace/projects/{project}`:
 
 ```sh
 curl --fail-with-body http://localhost:8080/api/versions/initiate \
+  -H "Authorization: Bearer $CUSTOMER_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"userId":"user2","project":"project1"}'
+  -d '{"userId":"11111111-1111-4111-8111-111111111111","project":"project1"}'
 ```
 
-Sukuriamas `workspace/user2/v1`, grąžinamas HTTP 201 su `userId`, `project` ir
+Sukuriamas `workspace/{userId}/v1`, grąžinamas HTTP 201 su `userId`, `project` ir
 `version`. Jei vartotojas jau turi versiją, grąžinamas HTTP 409; jei šablono nėra,
 HTTP 404. Vartotojo vardas `projects` rezervuotas šablonų katalogui.
 
 ```sh
 curl --fail-with-body http://localhost:8080/api/versions \
+  -H "Authorization: Bearer $CUSTOMER_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"userId":"user2","prompt":"Pakeisk puslapio dizainą į melsvą"}'
+  -d '{"userId":"11111111-1111-4111-8111-111111111111","prompt":"Pakeisk puslapio dizainą į melsvą"}'
 ```
 
 Užklausa įrašoma į PostgreSQL eilę. Atsakymas: HTTP 202, `Location` antraštėje
@@ -167,7 +182,7 @@ pateikiamas darbo būsenos adresas.
 ```json
 {
   "id": "f2decb1e-3f25-4b52-a335-7f2fbc1b15aa",
-  "userId": "user2",
+  "userId": "11111111-1111-4111-8111-111111111111",
   "status": "QUEUED"
 }
 ```
@@ -184,8 +199,9 @@ Periodinis `BuilderJob` patikrina eilę ir paleidžia darbus, kai yra laisvų vi
 Eilė yra PostgreSQL ir išlieka perkrovus API. Perkrovus API, nutrūkę `RUNNING`
 darbai pažymimi `FAILED` po jų konteinerių pašalinimo; jie automatiškai
 nekartojami. Vienai bazei ir darbo katalogui paleisk tik vieną API egzempliorių.
-Eilė neturi maksimalaus dydžio ir API neturi autentifikacijos: būtina riboti
-prieigą bei užklausų dažnį prieš leidžiant ja naudotis iš išorės.
+Eilė neturi maksimalaus dydžio: būtina riboti užklausų dažnį prieš leidžiant ja
+naudotis iš išorės. Darbai ir katalogai atskiriami pagal customer UUID, bet ne
+pagal `accountId`. PHP peržiūrai JWT autentifikacija netaikoma.
 
 Versija priklauso nuo esamų katalogų: naujam vartotojui sukuriama `v1`,
 kitu atveju ankstesnė versija rekursyviai kopijuojama į kitą katalogą.
@@ -234,7 +250,7 @@ Versijų kūrimo užraktai galioja vienai JVM; tą patį workspace naudok su vie
 aplikacijos egzemplioriumi ir tuo metu nepaleisk `run-version.sh`.
 Pasibaigus laikui stabdomas vietinis Compose procesas; Docker konteinerio
 sustabdymas nėra garantuojamas. Prireikus patikrink `docker ps`.
-API neturi autentifikacijos ir pagal nutylėjimą klausosi tik localhost.
+API naudoja customer JWT autentifikaciją ir pagal nutylėjimą klausosi tik localhost.
 
 ### Agento instrukcijos
 

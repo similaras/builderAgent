@@ -12,8 +12,12 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       LIQUIBASE_DB_USERNAME: ${LIQUIBASE_DB_USERNAME}
       LIQUIBASE_DB_PASSWORD: ${LIQUIBASE_DB_PASSWORD}
+      SECURITY_JWT_CUSTOMER_ACCESS_CURRENT_KID: ${SECURITY_JWT_CUSTOMER_ACCESS_CURRENT_KID:-c1}
+      SECURITY_JWT_CUSTOMER_ACCESS_KEYS_c1: ${SECURITY_JWT_CUSTOMER_ACCESS_KEYS_c1:-${SECURITY_JWT_CUSTOMER_ACCESS_KEYS_C1:-}}
+      JAVA_TOOL_OPTIONS: -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
+      - "5006:5005"
     volumes:
       - ${PWD}:${PWD}
       - /var/run/docker.sock:/var/run/docker.sock
