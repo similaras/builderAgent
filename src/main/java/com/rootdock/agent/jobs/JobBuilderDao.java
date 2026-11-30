@@ -26,8 +26,8 @@ public class JobBuilderDao {
         return repository.saveAndFlush(new JobBuilderEntity(userId, projectSlug, prompt, fromVersion)).getId();
     }
 
-    public Optional<JobBuilderEntity> findById(UUID id) {
-        return repository.findById(id);
+    public Optional<JobBuilderEntity> findByIdAndUserId(UUID id, String userId) {
+        return repository.findByIdAndUserId(id, userId);
     }
 
     public List<UUID> findRunningIds() {

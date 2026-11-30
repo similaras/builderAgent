@@ -153,7 +153,7 @@ SECURITY_JWT_CUSTOMER_ACCESS_KEYS_c1=<base64-koduotas-raktas>
 
 Raktas turi būti bent 256 bitų. Prieš paleidžiant API jis privalo būti
 nustatytas; pavyzdžiuose `CUSTOMER_TOKEN` yra RootDock išduotas JWT, o `userId`
-privalo sutapti su tokeno `sub` (customer UUID). Galiojančio tokeno `accountId`
+gaunamas iš tokeno `sub` (customer UUID). Galiojančio tokeno `accountId`
 prieinamas per `AccountRequestScope`, o `userId` – per `UserRequestScope`.
 
 Pirmai versijai sukurti nukopijuok šabloną iš `workspace/projects/{project}`:
@@ -173,7 +173,7 @@ HTTP 404. Vartotojo vardas `projects` rezervuotas šablonų katalogui.
 curl --fail-with-body http://localhost:8080/api/versions \
   -H "Authorization: Bearer $CUSTOMER_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"userId":"11111111-1111-4111-8111-111111111111","projectSlug":"mano-projektas","prompt":"Pakeisk puslapio dizainą į melsvą"}'
+  -d '{"projectSlug":"mano-projektas","prompt":"Pakeisk puslapio dizainą į melsvą"}'
 ```
 
 Užklausa įrašoma į PostgreSQL eilę. Atsakymas: HTTP 202, `Location` antraštėje
@@ -368,16 +368,16 @@ curl -sS https://api.openai.com/v1/images/generations \
 Projektai identifikuojami unikaliu `projectSlug`: mažosios raidės, skaitmenys ir
 vidiniai brūkšneliai, iki 63 simbolių. Jis naudojamas peržiūros adrese
 `http://{projectSlug}.preview.localhost:9090/` ir kataloge `workspace/{projectSlug}`.
-Tas pats `userId` gali turėti kelis projektus. Inicijuojant projektą `userId` gaunamas iš JWT; redagavimo užklausos `userId` turi su juo sutapti. Redaguoti galima tik tam naudotojui priklausantį projektą.
+Tas pats `userId` gali turėti kelis projektus. Inicijuojant ir redaguojant projektą `userId` gaunamas iš JWT. Redaguoti galima tik tam naudotojui priklausantį projektą.
 
-Abiejose užklausose būtinas `projectSlug`; inicijuojant `userId` nurodyti nereikia:
+Abiejose užklausose būtinas `projectSlug`; `userId` nurodyti nereikia:
 
 ```json
 {"projectSlug":"mano-projektas","project":"project1"}
 ```
 
 ```json
-{"userId":"11111111-1111-4111-8111-111111111111","projectSlug":"mano-projektas","prompt":"Pakeisk dizainą"}
+{"projectSlug":"mano-projektas","prompt":"Pakeisk dizainą"}
 ```
 
 Esami projektų katalogai automatiškai nepriskiriami savininkams: prieš juos

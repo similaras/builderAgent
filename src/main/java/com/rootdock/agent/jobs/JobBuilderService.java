@@ -15,11 +15,11 @@ public class JobBuilderService {
     }
 
     public Job submit(String userId, String projectSlug, String prompt, String fromVersion) {
-        return get(jobDao.insert(userId, projectSlug, prompt, fromVersion));
+        return get(jobDao.insert(userId, projectSlug, prompt, fromVersion), userId);
     }
 
-    public Job get(UUID id) {
-        JobBuilderEntity entity = jobDao.findById(id).orElseThrow(() ->
+    public Job get(UUID id, String userId) {
+        JobBuilderEntity entity = jobDao.findByIdAndUserId(id, userId).orElseThrow(() ->
                 new VersionService.RunFailure(HttpStatus.NOT_FOUND, "Job not found", null, null));
         return new Job(entity.getId(), entity.getUserId(), entity.getProjectSlug(), entity.getStatus().name(), entity.getCreatedAt(),
                 entity.getStartedAt(), entity.getFinishedAt(), entity.getFromVersion(), entity.getVersion(), entity.getWorkspace(), entity.getResult(), entity.getErrorMessage());
