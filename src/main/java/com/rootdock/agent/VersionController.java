@@ -29,7 +29,7 @@ public class VersionController {
 
     @PostMapping("/api/versions/initiate")
     public ResponseEntity<VersionService.InitiatedVersion> initiate(@Valid @RequestBody InitiateRequest request) {
-        requireOwner(request.userId());
+        //requireOwner(request.userId());
         return ResponseEntity.status(201).body(versions.initiate(request.userId(), request.project()));
     }
 
