@@ -1,4 +1,4 @@
-package com.rootdock.agent;
+package com.rootdock.agent.version;
 
 import java.io.IOException;
 import java.nio.file.Path;

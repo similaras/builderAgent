@@ -1,6 +1,5 @@
 package com.rootdock.agent.conf;
 
-import com.rootdock.agent.ApiErrors;
 import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import org.springframework.http.HttpStatus;

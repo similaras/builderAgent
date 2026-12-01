@@ -1,7 +1,7 @@
 package com.rootdock.agent.jobs;
 
-import com.rootdock.agent.CodexRunner;
-import com.rootdock.agent.VersionService;
+import com.rootdock.agent.version.CodexRunner;
+import com.rootdock.agent.version.VersionService;
 import jakarta.annotation.PreDestroy;
 import java.sql.SQLException;
 import java.util.UUID;

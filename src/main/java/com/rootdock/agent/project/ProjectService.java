@@ -1,6 +1,6 @@
 package com.rootdock.agent.project;
 
-import com.rootdock.agent.VersionService;
+import com.rootdock.agent.version.VersionService;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;

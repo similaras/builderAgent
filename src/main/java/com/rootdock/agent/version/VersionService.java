@@ -1,4 +1,4 @@
-package com.rootdock.agent;
+package com.rootdock.agent.version;
 
 import java.io.IOException;
 import java.nio.file.*;
@@ -217,6 +217,7 @@ public class VersionService {
             this.workspace = workspace;
         }
 
+        public HttpStatus getStatus() { return status; }
         public String getVersion() { return version; }
         public String getWorkspace() { return workspace; }
     }

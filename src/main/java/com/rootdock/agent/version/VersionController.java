@@ -1,4 +1,4 @@
-package com.rootdock.agent;
+package com.rootdock.agent.version;
 
 import com.rootdock.agent.project.ProjectService;
 

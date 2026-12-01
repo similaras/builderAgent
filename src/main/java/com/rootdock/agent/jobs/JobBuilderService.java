@@ -1,6 +1,6 @@
 package com.rootdock.agent.jobs;
 
-import com.rootdock.agent.VersionService;
+import com.rootdock.agent.version.VersionService;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;

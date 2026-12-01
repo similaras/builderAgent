@@ -1,6 +1,6 @@
 package com.rootdock.agent.conf;
 
-import com.rootdock.agent.RunnerProperties;
+import com.rootdock.agent.version.RunnerProperties;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
