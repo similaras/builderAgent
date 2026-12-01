@@ -20,7 +20,7 @@ public class ProjectService {
 
     @Transactional
     public VersionService.InitiatedVersion initiate(String userId, String projectSlug, String projectName, String cloneFrom) {
-        if (projectSlug.equals("projects")) throw new VersionService.RunFailure(HttpStatus.BAD_REQUEST, "Reserved project slug", null, null);
+        if (!ProjectSlug.isValid(projectSlug)) throw new VersionService.RunFailure(HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
         try {
             projects.insert(userId, projectSlug, projectName);
         } catch (DataIntegrityViolationException ex) {

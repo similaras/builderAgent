@@ -1,6 +1,7 @@
 package com.rootdock.agent.version;
 
 import com.rootdock.agent.project.ProjectService;
+import com.rootdock.agent.project.ProjectSlug;
 
 import com.rootdock.agent.jobs.JobBuilderService;
 import com.rootdock.agent.security.UserRequestScope;
@@ -58,12 +59,12 @@ public class VersionController {
     public record AcceptedJob(UUID id, String userId, String projectSlug, String status, Instant createdAt) {}
 
     public record Request(
-            @NotBlank @Pattern(regexp = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?") String projectSlug,
+            @NotBlank @Pattern(regexp = ProjectSlug.PATTERN, message = ProjectSlug.MESSAGE) String projectSlug,
             @NotBlank @Size(max = 32000) @Pattern(regexp = "[^\\x00]*") String prompt,
             @Size(max = 32) @Pattern(regexp = "v[0-9]+") String fromVersion) {}
 
     public record InitiateRequest(
             @NotBlank @Size(max = 255) String projectName,
-            @NotBlank @Pattern(regexp = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?") String projectSlug,
+            @NotBlank @Pattern(regexp = ProjectSlug.PATTERN, message = ProjectSlug.MESSAGE) String projectSlug,
             @NotBlank @Pattern(regexp = "[A-Za-z0-9][A-Za-z0-9_-]{0,63}") String cloneFrom) {}
 }

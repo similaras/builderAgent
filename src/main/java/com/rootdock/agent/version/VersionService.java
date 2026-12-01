@@ -1,5 +1,7 @@
 package com.rootdock.agent.version;
 
+import com.rootdock.agent.project.ProjectSlug;
+
 import java.io.IOException;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -23,7 +25,7 @@ public class VersionService {
     }
 
     public InitializedProject initiate(String projectSlug, String cloneFrom) {
-        if (!validProjectSlug(projectSlug) || cloneFrom == null || !cloneFrom.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")) {
+        if (!ProjectSlug.isValid(projectSlug) || cloneFrom == null || !cloneFrom.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")) {
             throw new RunFailure(HttpStatus.BAD_REQUEST, "Invalid projectSlug or cloneFrom", null, null);
         }
         ProjectLock entry = acquireProjectLock(projectSlug);
@@ -80,7 +82,7 @@ public class VersionService {
 
     public Result create(String projectSlug, String prompt, String containerName, String fromVersion,
                          Consumer<String> recordSource) {
-        if (!validProjectSlug(projectSlug)
+        if (!ProjectSlug.isValid(projectSlug)
                 || prompt == null || prompt.isBlank() || prompt.length() > 32000 || prompt.indexOf('\0') >= 0) {
             throw new RunFailure(HttpStatus.BAD_REQUEST, "Invalid projectSlug or prompt", null, null);
         }
@@ -128,10 +130,6 @@ public class VersionService {
             entry.lock.unlock();
             releaseReference(projectSlug, entry);
         }
-    }
-
-    private static boolean validProjectSlug(String projectSlug) {
-        return projectSlug != null && !projectSlug.equalsIgnoreCase("projects") && projectSlug.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}");
     }
 
     private ProjectLock acquireProjectLock(String projectSlug) {
