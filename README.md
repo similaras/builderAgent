@@ -170,7 +170,7 @@ Sukuriamas `workspace/{projectSlug}/v1`, grąžinamas HTTP 201 su `userId`, `pro
 HTTP 404. Vartotojo vardas `projects` rezervuotas šablonų katalogui.
 
 ```sh
-curl --fail-with-body http://localhost:8080/api/versions \
+curl --fail-with-body http://localhost:8080/api/versions/create \
   -H "Authorization: Bearer $CUSTOMER_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"projectSlug":"mano-projektas","prompt":"Pakeisk puslapio dizainą į melsvą"}'
