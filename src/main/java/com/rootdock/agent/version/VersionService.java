@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.Comparator;
+import java.util.List;
+import java.math.BigInteger;
 import java.util.function.Consumer;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -129,6 +131,26 @@ public class VersionService {
         } finally {
             entry.lock.unlock();
             releaseReference(projectSlug, entry);
+        }
+    }
+
+    public List<String> history(String projectSlug) {
+        if (!ProjectSlug.isValid(projectSlug)) {
+            throw new RunFailure(HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
+        }
+        Path directory = properties.workspacePath().resolve(projectSlug);
+        if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
+            throw new RunFailure(HttpStatus.NOT_FOUND, "Project workspace not found", null, null);
+        }
+        try (var paths = Files.list(directory)) {
+            return paths.filter(path -> Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS))
+                    .map(path -> path.getFileName().toString())
+                    .filter(name -> name.matches("v[0-9]+"))
+                    .sorted(Comparator.comparing((String name) -> new BigInteger(name.substring(1))).reversed()
+                            .thenComparing(Comparator.naturalOrder()))
+                    .toList();
+        } catch (IOException ex) {
+            throw new RunFailure(HttpStatus.INTERNAL_SERVER_ERROR, "Could not read project versions", null, null);
         }
     }
 

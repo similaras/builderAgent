@@ -46,6 +46,15 @@ public class VersionController {
         return ResponseEntity.accepted().location(URI.create("/api/jobs/" + job.id())).body(response);
     }
 
+    @GetMapping("/api/versions/history/{projectSlug}")
+    public List<String> getHistory(@PathVariable String projectSlug) {
+        if (!ProjectSlug.isValid(projectSlug)) {
+            throw new VersionService.RunFailure(org.springframework.http.HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
+        }
+        projects.requireOwner(userRequestScope.getUserId().toString(), projectSlug);
+        return versions.history(projectSlug);
+    }
+
     @GetMapping("/api/versions/projects")
     public List<ProjectService.ProjectSummary> getProjects() {
         return projects.findByUserId(userRequestScope.getUserId().toString());
