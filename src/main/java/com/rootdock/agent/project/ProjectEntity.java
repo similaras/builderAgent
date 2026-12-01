@@ -15,13 +15,18 @@ public class ProjectEntity {
     @Column(name = "user_id", nullable = false, length = 64, updatable = false)
     private String userId;
 
+    @Column(name = "project_name", nullable = false, length = 255)
+    private String projectName;
+
     protected ProjectEntity() {}
 
-    public ProjectEntity(String projectSlug, String userId) {
+    public ProjectEntity(String projectSlug, String userId, String projectName) {
         this.projectSlug = projectSlug;
         this.userId = userId;
+        this.projectName = projectName;
     }
 
     public String getProjectSlug() { return projectSlug; }
+    public String getProjectName() { return projectName; }
     public String getUserId() { return userId; }
 }

@@ -162,10 +162,10 @@ Pirmai versijai sukurti nukopijuok šabloną iš `workspace/projects/{cloneFrom}
 curl --fail-with-body http://localhost:8080/api/versions/initiate \
   -H "Authorization: Bearer $CUSTOMER_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"projectSlug":"mano-projektas","cloneFrom":"project1"}'
+  -d '{"projectSlug":"mano-projektas","projectName":"Mano projektas","cloneFrom":"project1"}'
 ```
 
-Sukuriamas `workspace/{projectSlug}/v1`, grąžinamas HTTP 201 su `userId`, `cloneFrom` ir
+Sukuriamas `workspace/{projectSlug}/v1`, grąžinamas HTTP 201 su `userId`, `projectName`, `cloneFrom` ir
 `version`. Jei slug jau naudojamas, grąžinamas HTTP 409; jei šablono nėra,
 HTTP 404. Vartotojo vardas `projects` rezervuotas šablonų katalogui.
 
@@ -373,7 +373,7 @@ Tas pats `userId` gali turėti kelis projektus. Inicijuojant ir redaguojant proj
 Abiejose užklausose būtinas `projectSlug`; `userId` nurodyti nereikia:
 
 ```json
-{"projectSlug":"mano-projektas","cloneFrom":"project1"}
+{"projectSlug":"mano-projektas","projectName":"Mano projektas","cloneFrom":"project1"}
 ```
 
 ```json
@@ -384,3 +384,5 @@ Esami projektų katalogai automatiškai nepriskiriami savininkams: prieš juos
 naudojant reikia patikimai nustatyti savininką ir įrašyti `project_slug` bei
 `user_id` į `core.builder_projects`. Seni eilėje esantys darbai be slug bus
 pažymėti kaip nesėkmingi ir turės būti pateikti iš naujo.
+
+`projectName` yra privalomas projekto pavadinimas (iki 255 simbolių). Esamiems projektams migracija pradiniu pavadinimu nustato jų `projectSlug`.

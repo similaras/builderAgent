@@ -13,8 +13,8 @@ public class ProjectDao {
         this.entityManager = entityManager;
     }
 
-    public void insert(String userId, String projectSlug) {
-        entityManager.persist(new ProjectEntity(projectSlug, userId));
+    public void insert(String userId, String projectSlug, String projectName) {
+        entityManager.persist(new ProjectEntity(projectSlug, userId, projectName));
         entityManager.flush();
     }
 

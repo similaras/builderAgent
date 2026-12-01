@@ -202,7 +202,7 @@ public class VersionService {
 
     public record InitializedProject(String projectSlug, String cloneFrom, String version) {}
 
-    public record InitiatedVersion(String userId, String cloneFrom, String version, String projectSlug) {}
+    public record InitiatedVersion(String userId, String cloneFrom, String version, String projectSlug, String projectName) {}
 
     public record Result(String projectSlug, String version, String workspace, String status, String output) {}
 
