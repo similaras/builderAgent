@@ -36,7 +36,7 @@ public class VersionController {
         return ResponseEntity.status(201).body(projects.initiate(userId, request.projectSlug(), request.projectName(), request.cloneFrom()));
     }
 
-    @PostMapping("/api/versions")
+    @PostMapping("/api/versions/create")
     public ResponseEntity<AcceptedJob> create(@Valid @RequestBody Request request) {
         String userId = userRequestScope.getUserId().toString();
         projects.requireOwner(userId, request.projectSlug());
