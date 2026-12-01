@@ -18,15 +18,15 @@ public class ProjectService {
     }
 
     @Transactional
-    public VersionService.InitiatedVersion initiate(String userId, String projectSlug, String template) {
+    public VersionService.InitiatedVersion initiate(String userId, String projectSlug, String cloneFrom) {
         if (projectSlug.equals("projects")) throw new VersionService.RunFailure(HttpStatus.BAD_REQUEST, "Reserved project slug", null, null);
         try {
             projects.insert(userId, projectSlug);
         } catch (DataIntegrityViolationException ex) {
             throw new VersionService.RunFailure(HttpStatus.CONFLICT, "Project slug already in use", null, null);
         }
-        var result = versions.initiate(projectSlug, template);
-        return new VersionService.InitiatedVersion(userId, result.template(), result.version(), projectSlug);
+        var result = versions.initiate(projectSlug, cloneFrom);
+        return new VersionService.InitiatedVersion(userId, result.cloneFrom(), result.version(), projectSlug);
     }
 
     public void requireOwner(String userId, String projectSlug) {

@@ -156,16 +156,16 @@ nustatytas; pavyzdžiuose `CUSTOMER_TOKEN` yra RootDock išduotas JWT, o `userId
 gaunamas iš tokeno `sub` (customer UUID). Galiojančio tokeno `accountId`
 prieinamas per `AccountRequestScope`, o `userId` – per `UserRequestScope`.
 
-Pirmai versijai sukurti nukopijuok šabloną iš `workspace/projects/{project}`:
+Pirmai versijai sukurti nukopijuok šabloną iš `workspace/projects/{cloneFrom}`:
 
 ```sh
 curl --fail-with-body http://localhost:8080/api/versions/initiate \
   -H "Authorization: Bearer $CUSTOMER_TOKEN" \
   -H 'Content-Type: application/json' \
-  -d '{"projectSlug":"mano-projektas","project":"project1"}'
+  -d '{"projectSlug":"mano-projektas","cloneFrom":"project1"}'
 ```
 
-Sukuriamas `workspace/{projectSlug}/v1`, grąžinamas HTTP 201 su `userId`, `project` ir
+Sukuriamas `workspace/{projectSlug}/v1`, grąžinamas HTTP 201 su `userId`, `cloneFrom` ir
 `version`. Jei slug jau naudojamas, grąžinamas HTTP 409; jei šablono nėra,
 HTTP 404. Vartotojo vardas `projects` rezervuotas šablonų katalogui.
 
@@ -373,7 +373,7 @@ Tas pats `userId` gali turėti kelis projektus. Inicijuojant ir redaguojant proj
 Abiejose užklausose būtinas `projectSlug`; `userId` nurodyti nereikia:
 
 ```json
-{"projectSlug":"mano-projektas","project":"project1"}
+{"projectSlug":"mano-projektas","cloneFrom":"project1"}
 ```
 
 ```json

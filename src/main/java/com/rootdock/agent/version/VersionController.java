@@ -32,7 +32,7 @@ public class VersionController {
     @PostMapping("/api/versions/initiate")
     public ResponseEntity<VersionService.InitiatedVersion> initiate(@Valid @RequestBody InitiateRequest request) {
         String userId = userRequestScope.getUserId().toString();
-        return ResponseEntity.status(201).body(projects.initiate(userId, request.projectSlug(), request.project()));
+        return ResponseEntity.status(201).body(projects.initiate(userId, request.projectSlug(), request.cloneFrom()));
     }
 
     @PostMapping("/api/versions")
@@ -58,5 +58,5 @@ public class VersionController {
 
     public record InitiateRequest(
             @NotBlank @Pattern(regexp = "[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?") String projectSlug,
-            @NotBlank @Pattern(regexp = "[A-Za-z0-9][A-Za-z0-9_-]{0,63}") String project) {}
+            @NotBlank @Pattern(regexp = "[A-Za-z0-9][A-Za-z0-9_-]{0,63}") String cloneFrom) {}
 }

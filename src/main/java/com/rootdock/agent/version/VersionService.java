@@ -22,9 +22,9 @@ public class VersionService {
         this.runner = runner;
     }
 
-    public InitializedProject initiate(String projectSlug, String template) {
-        if (!validProjectSlug(projectSlug) || template == null || !template.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")) {
-            throw new RunFailure(HttpStatus.BAD_REQUEST, "Invalid projectSlug or template", null, null);
+    public InitializedProject initiate(String projectSlug, String cloneFrom) {
+        if (!validProjectSlug(projectSlug) || cloneFrom == null || !cloneFrom.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")) {
+            throw new RunFailure(HttpStatus.BAD_REQUEST, "Invalid projectSlug or cloneFrom", null, null);
         }
         ProjectLock entry = acquireProjectLock(projectSlug);
         Path staging = null;
@@ -32,7 +32,7 @@ public class VersionService {
         try {
             Path root = properties.workspacePath();
             Path projects = root.resolve("projects");
-            Path source = projects.resolve(template);
+            Path source = projects.resolve(cloneFrom);
             if (Files.isSymbolicLink(projects) || !Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)) {
                 throw new RunFailure(HttpStatus.NOT_FOUND, "Project not found", null, null);
             }
@@ -45,7 +45,7 @@ public class VersionService {
             staging = null;
             updateLatest(projectDirectory, "v1");
             createdProject = null;
-            return new InitializedProject(projectSlug, template, "v1");
+            return new InitializedProject(projectSlug, cloneFrom, "v1");
         } catch (FileAlreadyExistsException exception) {
             throw new RunFailure(HttpStatus.CONFLICT, "Project already has a version", null, null);
         } catch (IOException exception) {
@@ -200,9 +200,9 @@ public class VersionService {
         });
     }
 
-    public record InitializedProject(String projectSlug, String template, String version) {}
+    public record InitializedProject(String projectSlug, String cloneFrom, String version) {}
 
-    public record InitiatedVersion(String userId, String project, String version, String projectSlug) {}
+    public record InitiatedVersion(String userId, String cloneFrom, String version, String projectSlug) {}
 
     public record Result(String projectSlug, String version, String workspace, String status, String output) {}
 
