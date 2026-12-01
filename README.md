@@ -387,3 +387,5 @@ pažymėti kaip nesėkmingi ir turės būti pateikti iš naujo.
 `projectName` yra privalomas projekto pavadinimas (iki 255 simbolių). Esamiems projektams migracija pradiniu pavadinimu nustato jų `projectSlug`.
 
 Prisijungusio naudotojo projektus grąžina `GET /api/versions/projects` su JWT. Atsakymas yra sąrašas objektų su `projectSlug` ir `projectName`; jei projektų nėra, grąžinamas tuščias sąrašas.
+
+`GET /api/versions/history/mano-projektas` grąžina prisijungusiam naudotojui priklausančio projekto versijų katalogų pavadinimus mažėjančia numerio tvarka, pavyzdžiui `["v3","v2","v1"]`. Sąraše yra ir nepavykusių darbų palikti versijų katalogai.
