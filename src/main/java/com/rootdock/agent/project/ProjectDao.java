@@ -1,6 +1,7 @@
 package com.rootdock.agent.project;
 
 import jakarta.persistence.EntityManager;
+import java.util.List;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -16,6 +17,10 @@ public class ProjectDao {
     public void insert(String userId, String projectSlug, String projectName) {
         entityManager.persist(new ProjectEntity(projectSlug, userId, projectName));
         entityManager.flush();
+    }
+
+    public List<ProjectEntity> findByUserId(String userId) {
+        return projects.findByUserIdOrderByProjectSlugAsc(userId);
     }
 
     public boolean belongsToUser(String userId, String projectSlug) {

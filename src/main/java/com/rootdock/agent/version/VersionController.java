@@ -12,6 +12,7 @@ import jakarta.validation.constraints.Size;
 import java.net.URI;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -42,6 +43,11 @@ public class VersionController {
         var job = jobs.submit(userId, request.projectSlug(), request.prompt(), request.fromVersion());
         var response = new AcceptedJob(job.id(), job.userId(), job.projectSlug(), job.status(), job.createdAt());
         return ResponseEntity.accepted().location(URI.create("/api/jobs/" + job.id())).body(response);
+    }
+
+    @GetMapping("/api/versions/projects")
+    public List<ProjectService.ProjectSummary> getProjects() {
+        return projects.findByUserId(userRequestScope.getUserId().toString());
     }
 
     @GetMapping("/api/jobs/{id}")

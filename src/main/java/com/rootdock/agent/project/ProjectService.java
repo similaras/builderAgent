@@ -1,6 +1,7 @@
 package com.rootdock.agent.project;
 
 import com.rootdock.agent.version.VersionService;
+import java.util.List;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -28,6 +29,15 @@ public class ProjectService {
         var result = versions.initiate(projectSlug, cloneFrom);
         return new VersionService.InitiatedVersion(userId, result.cloneFrom(), result.version(), projectSlug, projectName);
     }
+
+    @Transactional(readOnly = true)
+    public List<ProjectSummary> findByUserId(String userId) {
+        return projects.findByUserId(userId).stream()
+                .map(project -> new ProjectSummary(project.getProjectSlug(), project.getProjectName()))
+                .toList();
+    }
+
+    public record ProjectSummary(String projectSlug, String projectName) {}
 
     public void requireOwner(String userId, String projectSlug) {
         if (!projects.belongsToUser(userId, projectSlug)) {
