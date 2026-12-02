@@ -20,7 +20,7 @@ public class ProjectDao {
     }
 
     public List<ProjectEntity> findByUserId(String userId) {
-        return projects.findByUserIdOrderByProjectSlugAsc(userId);
+        return projects.findByUserIdOrderByCreatedAtDescProjectSlugAsc(userId);
     }
 
     public boolean belongsToUser(String userId, String projectSlug) {
