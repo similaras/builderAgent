@@ -66,3 +66,30 @@ services:
     pids_limit: ${PREVIEW_PIDS_LIMIT:-128}
     volumes:
       - ./workspace:/workspace:ro
+
+  services:
+      image: gotenberg/gotenberg:9-chromium
+      container_name: rootdock-screenshot
+      restart: unless-stopped
+
+      ports:
+        - "3005:3000"
+
+      environment:
+        API_TIMEOUT: "30s"
+        API_DISABLE_DOWNLOAD_FROM: "true"
+
+        CHROMIUM_MAX_CONCURRENCY: "2"
+        CHROMIUM_MAX_QUEUE_SIZE: "10"
+        CHROMIUM_DENY_PRIVATE_IPS: "true"
+
+        WEBHOOK_DISABLE: "true"
+        PDF_DISABLE_ROUTES: "true"
+        PDF_DISABLE_STAGES: "true"
+
+      mem_limit: 2g
+      cpus: 2
+      shm_size: 512m
+
+      security_opt:
+        - no-new-privileges:true
