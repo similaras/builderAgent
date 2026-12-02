@@ -30,6 +30,10 @@ public class JobBuilderDao {
         return repository.findByIdAndUserId(id, userId);
     }
 
+    public List<JobBuilderEntity> findHistory(String projectSlug, String userId) {
+        return repository.findByProjectSlugAndUserIdOrderByCreatedAtDescIdDesc(projectSlug, userId);
+    }
+
     public List<UUID> findRunningIds() {
         return jdbc.query("SELECT id FROM builder_jobs WHERE status = 'RUNNING'", (rs, row) -> rs.getObject(1, UUID.class));
     }

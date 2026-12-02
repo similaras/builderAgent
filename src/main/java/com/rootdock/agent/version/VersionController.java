@@ -60,6 +60,16 @@ public class VersionController {
         return projects.findByUserId(userRequestScope.getUserId().toString());
     }
 
+    @GetMapping("/api/jobs/history/{projectSlug}")
+    public List<JobBuilderService.Job> getJobHistory(@PathVariable String projectSlug) {
+        if (!ProjectSlug.isValid(projectSlug)) {
+            throw new VersionService.RunFailure(org.springframework.http.HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
+        }
+        String userId = userRequestScope.getUserId().toString();
+        projects.requireOwner(userId, projectSlug);
+        return jobs.history(projectSlug, userId);
+    }
+
     @GetMapping("/api/jobs/{id}")
     public JobBuilderService.Job get(@PathVariable UUID id) {
         return jobs.get(id, userRequestScope.getUserId().toString());
