@@ -83,7 +83,8 @@ services:
 
         CHROMIUM_MAX_CONCURRENCY: "2"
         CHROMIUM_MAX_QUEUE_SIZE: "10"
-        CHROMIUM_DENY_PRIVATE_IPS: "true"
+        CHROMIUM_DENY_PRIVATE_IPS: "false"
+        CHROMIUM_HOST_RESOLVER_RULES: "MAP *.preview.localhost host.docker.internal"
 
         WEBHOOK_DISABLE: "true"
         PDF_DISABLE_ROUTES: "true"
