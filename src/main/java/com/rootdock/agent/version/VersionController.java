@@ -1,6 +1,7 @@
 package com.rootdock.agent.version;
 
 import com.rootdock.agent.project.ProjectService;
+import com.rootdock.agent.user.UserTokenBalanceService;
 import com.rootdock.agent.project.ProjectSlug;
 
 import com.rootdock.agent.jobs.JobBuilderService;
@@ -23,12 +24,14 @@ public class VersionController {
     private final VersionService versions;
     private final UserRequestScope userRequestScope;
     private final ProjectService projects;
+    private final UserTokenBalanceService balances;
 
-    public VersionController(JobBuilderService jobs, VersionService versions, UserRequestScope userRequestScope, ProjectService projects) {
+    public VersionController(JobBuilderService jobs, VersionService versions, UserRequestScope userRequestScope, ProjectService projects, UserTokenBalanceService balances) {
         this.jobs = jobs;
         this.versions = versions;
         this.userRequestScope = userRequestScope;
         this.projects = projects;
+        this.balances = balances;
     }
 
     @PostMapping("/api/versions/initiate")
@@ -40,6 +43,7 @@ public class VersionController {
     @PostMapping("/api/versions/create")
     public ResponseEntity<AcceptedJob> create(@Valid @RequestBody Request request) {
         String userId = userRequestScope.getUserId().toString();
+        balances.requirePositiveBalance(userId);
         projects.requireOwner(userId, request.projectSlug());
         var job = jobs.submit(userId, request.projectSlug(), request.prompt(), request.fromVersion());
         var response = new AcceptedJob(job.id(), job.userId(), job.projectSlug(), job.status(), job.createdAt());

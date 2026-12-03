@@ -19,18 +19,20 @@ public class BuilderJob {
     private final JobBuilderDao jobDao;
     private final VersionService versions;
     private final CodexRunner runner;
+    private final JobCompletionService completion;
     private final ExecutorService executor;
     private final Semaphore slots;
     private final AtomicBoolean stopped = new AtomicBoolean();
     private JobBuilderDao.WorkerLock workerLock;
     private boolean recovered;
 
-    public BuilderJob(JobBuilderDao jobDao, VersionService versions, CodexRunner runner,
+    public BuilderJob(JobBuilderDao jobDao, VersionService versions, CodexRunner runner, JobCompletionService completion,
             @Value("${runner.max-concurrent-jobs:3}") int concurrency) {
         if (concurrency < 1 || concurrency > 100) throw new IllegalArgumentException("Invalid job worker limit");
         this.jobDao = jobDao;
         this.versions = versions;
         this.runner = runner;
+        this.completion = completion;
         this.executor = Executors.newFixedThreadPool(concurrency);
         this.slots = new Semaphore(concurrency);
     }
@@ -84,7 +86,7 @@ public class BuilderJob {
             }
             var result = versions.create(job.projectSlug(), job.prompt(), containerName(job.id()), job.fromVersion(),
                     source -> jobDao.recordSourceVersion(job.id(), source));
-            jobDao.complete(job.id(), result.version(), result.workspace(), result.output());
+            completion.complete(job.id(), job.userId(), result.version(), result.workspace(), result.output());
         } catch (VersionService.RunFailure failure) {
             try {
                 jobDao.fail(job.id(), failure.getVersion(), failure.getWorkspace(), failure.getMessage());

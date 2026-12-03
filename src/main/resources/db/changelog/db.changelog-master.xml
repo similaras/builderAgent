@@ -6,4 +6,6 @@
     <include file="changes/001-create-builder-users.xml" relativeToChangelogFile="true"/>
     <include file="changes/002-create-jobs.xml" relativeToChangelogFile="true"/>
     <include file="changes/perm/002-jobs-perm.xml" relativeToChangelogFile="true"/>
+    <include file="changes/003-user-token-balance.xml" relativeToChangelogFile="true"/>
+    <include file="changes/perm/003-user-token-balance-perm.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

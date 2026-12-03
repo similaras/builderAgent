@@ -7,6 +7,8 @@ services:
     environment:
       SERVER_ADDRESS: 0.0.0.0
       RUNNER_PROJECT_DIRECTORY: ${PWD}
+      TOKEN_DEFAULT_BALANCE: ${TOKEN_DEFAULT_BALANCE:-5000}
+      TOKEN_JOB_COST: ${TOKEN_JOB_COST:-1000}
       DB_URL: ${DB_URL_CONTAINER:-jdbc:postgresql://host.docker.internal:5432/builder?currentSchema=core}
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}

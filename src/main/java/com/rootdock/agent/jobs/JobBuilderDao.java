@@ -50,9 +50,9 @@ public class JobBuilderDao {
         return jobs.stream().findFirst();
     }
 
-    public void complete(UUID id, String version, String workspace, String result) {
-        jdbc.update("UPDATE builder_jobs SET status='DONE', finished_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP, version=?, workspace=?, result=? WHERE id=?",
-                version, workspace, result, id);
+    public int complete(UUID id, String userId, String version, String workspace, String result) {
+        return jdbc.update("UPDATE builder_jobs SET status='DONE', finished_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP, version=?, workspace=?, result=? WHERE id=? AND user_id=? AND status='RUNNING'",
+                version, workspace, result, id, userId);
     }
 
     public void recordSourceVersion(UUID id, String fromVersion) {

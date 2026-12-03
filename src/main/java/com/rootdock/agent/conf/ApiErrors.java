@@ -1,6 +1,7 @@
 package com.rootdock.agent.conf;
 
 import com.rootdock.agent.version.VersionService;
+import com.rootdock.agent.user.TokenExceededException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -37,6 +38,12 @@ public class ApiErrors {
     ResponseEntity<ApiError> execution(VersionService.RunFailure ex, HttpServletRequest request) {
         return ResponseEntity.status(ex.getStatus()).body(error(request, ex.getStatus(), ex.getStatus().name(), ex.getMessage(),
                 List.of(), ex.getVersion(), ex.getWorkspace()));
+    }
+
+    @ExceptionHandler(TokenExceededException.class)
+    ResponseEntity<ApiError> tokenExceeded(TokenExceededException ex, HttpServletRequest request) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT).body(error(request, HttpStatus.UNPROCESSABLE_CONTENT,
+                "TOKEN_EXCEEDED", ex.getMessage(), List.of(), null, null));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

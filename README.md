@@ -391,3 +391,13 @@ Prisijungusio naudotojo projektus grąžina `GET /api/versions/projects` su JWT.
 `GET /api/versions/history/mano-projektas` grąžina prisijungusiam naudotojui priklausančio projekto versijų katalogų pavadinimus mažėjančia numerio tvarka, pavyzdžiui `["v3","v2","v1"]`. Sąraše yra ir nepavykusių darbų palikti versijų katalogai.
 
 `GET /api/jobs/history/{projectSlug}` grąžina prisijungusiam naudotojui priklausančio projekto darbus, pradedant naujausiu pagal `createdAt`. Jei darbų nėra, grąžinamas tuščias sąrašas.
+
+Prisijungusio naudotojo tokenų balansui (naudotojas nustatomas pagal JWT):
+
+- `POST /api/users/token-balance` sukuria balansą su 5000 tokenų.
+- `GET /api/users/token-balance` grąžina balansą.
+- `POST /api/users/token-balance/deduct` su JSON `{"amount":100}` atima teigiamą tokenų kiekį.
+
+Pakartotinai sukurti balanso negalima (409). Nepakankamas balansas taip pat grąžina 409, o nerastas balansas – 404.
+
+Tokenų nustatymai: `TOKEN_DEFAULT_BALANCE` (numatytasis `5000`) ir `TOKEN_JOB_COST` (numatytasis `1000`). Keičiant pradinį balansą, jis taikomas tik naujai kuriamiems įrašams.
