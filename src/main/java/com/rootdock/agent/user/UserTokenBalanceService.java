@@ -1,5 +1,7 @@
 package com.rootdock.agent.user;
 
+import com.rootdock.agent.common.exceptions.ValidationException;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -26,7 +28,7 @@ public class UserTokenBalanceService {
             balance = balances.findByUserId(userId);
         }
         if (balance.orElseThrow(() -> new IllegalStateException("Token balance could not be loaded")).getBalance() <= 0) {
-            throw new TokenExceededException();
+            throw new ValidationException("TOKEN_EXCEEDED", "Token balance exceeded");
         }
     }
 
