@@ -124,7 +124,7 @@ public class VersionService {
             Files.createDirectory(destination);
             if (source != null) copy(source, destination);
             boolean runContainer = shouldRunContainer(prompt, fromVersion);
-            String output = !runContainer ? ""
+            String output = !runContainer ? "Restored from " + fromVersion
                     : containerName == null ? runner.run(destination, prompt) : runner.run(destination, prompt, containerName);
             updateLatest(projectDirectory, version);
             return new Result(projectSlug, version, destination.toString(), "DONE", output, runContainer);
