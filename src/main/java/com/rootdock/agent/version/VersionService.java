@@ -88,7 +88,8 @@ public class VersionService {
     public Result create(String projectSlug, String prompt, String containerName, String fromVersion,
                          Consumer<String> recordSource) {
         if (!ProjectSlug.isValid(projectSlug)
-                || prompt == null || prompt.isBlank() || prompt.length() > 32000 || prompt.indexOf('\0') >= 0) {
+                || (prompt == null || prompt.isBlank()) && fromVersion == null
+                || prompt != null && (prompt.length() > 32000 || prompt.indexOf('\0') >= 0)) {
             throw new ValidationException(HttpStatus.BAD_REQUEST, "Invalid projectSlug or prompt", null, null);
         }
         if (fromVersion != null && (fromVersion.length() > 32 || !fromVersion.matches("v[0-9]+"))) {
@@ -122,7 +123,8 @@ public class VersionService {
             destination = projectDirectory.resolve(version);
             Files.createDirectory(destination);
             if (source != null) copy(source, destination);
-            String output = containerName == null ? runner.run(destination, prompt) : runner.run(destination, prompt, containerName);
+            String output = prompt == null || prompt.isBlank() ? ""
+                    : containerName == null ? runner.run(destination, prompt) : runner.run(destination, prompt, containerName);
             updateLatest(projectDirectory, version);
             return new Result(projectSlug, version, destination.toString(), "DONE", output);
         } catch (ValidationException exception) {

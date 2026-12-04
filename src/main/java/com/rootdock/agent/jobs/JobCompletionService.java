@@ -21,11 +21,11 @@ public class JobCompletionService {
     }
 
     @Transactional
-    public void complete(UUID id, String userId, String version, String workspace, String result) {
+    public void complete(UUID id, String userId, String version, String workspace, String result, boolean chargeTokens) {
         if (jobs.complete(id, userId, version, workspace, result) != 1) {
             throw new IllegalStateException("Running job not found");
         }
-        if (balances.charge(userId, tokenCost) != 1) {
+        if (chargeTokens && balances.charge(userId, tokenCost) != 1) {
             throw new IllegalStateException("User token balance not found");
         }
     }
