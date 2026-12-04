@@ -7,6 +7,6 @@ public final class ProjectSlug {
     private ProjectSlug() {}
 
     public static boolean isValid(String value) {
-        return value != null && !value.equals("projects") && value.matches(PATTERN);
+        return value != null && !value.equals("projects") && !value.equals("deleted") && value.matches(PATTERN);
     }
 }

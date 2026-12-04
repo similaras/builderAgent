@@ -161,30 +161,18 @@ public class VersionService {
         if (!ProjectSlug.isValid(projectSlug)) throw new ValidationException(HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
         if (!TransactionSynchronizationManager.isSynchronizationActive()) throw new IllegalStateException("Transaction required");
         Path directory = properties.workspacePath().resolve(projectSlug);
-        Path staged = properties.workspacePath().resolve(".deleted-" + java.util.UUID.randomUUID());
+        Path deletedDirectory = properties.workspacePath().resolve("deleted");
+        Path staged = deletedDirectory.resolve(projectSlug + "-" + java.util.UUID.randomUUID());
         try {
             if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return;
             if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Invalid project directory");
+            Files.createDirectories(deletedDirectory);
+            if (!Files.isDirectory(deletedDirectory, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Invalid deleted directory");
             Files.move(directory, staged, StandardCopyOption.ATOMIC_MOVE);
         } catch (IOException ex) {
             throw new ValidationException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not prepare project workspace deletion", null, null);
         }
         TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override public void afterCommit() {
-                try {
-                    Files.walkFileTree(staged, new SimpleFileVisitor<>() {
-                        @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                            Files.delete(file); return FileVisitResult.CONTINUE;
-                        }
-                        @Override public FileVisitResult postVisitDirectory(Path dir, IOException error) throws IOException {
-                            if (error != null) throw error;
-                            Files.delete(dir); return FileVisitResult.CONTINUE;
-                        }
-                    });
-                } catch (IOException ex) {
-                    throw new ValidationException(HttpStatus.INTERNAL_SERVER_ERROR, "Project deleted but workspace cleanup failed: " + staged.getFileName(), null, null);
-                }
-            }
             @Override public void afterCompletion(int status) {
                 if (status == STATUS_COMMITTED) return;
                 try { Files.move(staged, directory, StandardCopyOption.ATOMIC_MOVE); }
