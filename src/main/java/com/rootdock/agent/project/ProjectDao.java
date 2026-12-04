@@ -1,5 +1,6 @@
 package com.rootdock.agent.project;
 
+import com.rootdock.agent.common.exceptions.ValidationException;
 import jakarta.persistence.EntityManager;
 import java.util.List;
 import org.springframework.stereotype.Repository;
@@ -21,6 +22,16 @@ public class ProjectDao {
 
     public List<ProjectEntity> findByUserId(String userId) {
         return projects.findByUserIdOrderByCreatedAtDescProjectSlugAsc(userId);
+    }
+
+    public ProjectEntity lockOwned(String projectSlug, String userId) {
+        return projects.findByProjectSlugAndUserId(projectSlug, userId).orElseThrow(() ->
+                new com.rootdock.agent.common.exceptions.ValidationException(org.springframework.http.HttpStatus.NOT_FOUND, "Project not found", null, null));
+    }
+
+    public void delete(ProjectEntity project) {
+        entityManager.remove(project);
+        entityManager.flush();
     }
 
     public boolean belongsToUser(String userId, String projectSlug) {

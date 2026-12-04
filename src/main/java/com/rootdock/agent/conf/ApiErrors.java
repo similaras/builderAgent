@@ -1,6 +1,5 @@
 package com.rootdock.agent.conf;
 
-import com.rootdock.agent.version.VersionService;
 import com.rootdock.agent.common.exceptions.ValidationException;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,16 +33,10 @@ public class ApiErrors {
                 referenceId, request.getRequestURI(), arguments, version, workspace);
     }
 
-    @ExceptionHandler(VersionService.RunFailure.class)
-    ResponseEntity<ApiError> execution(VersionService.RunFailure ex, HttpServletRequest request) {
-        return ResponseEntity.status(ex.getStatus()).body(error(request, ex.getStatus(), ex.getStatus().name(), ex.getMessage(),
-                List.of(), ex.getVersion(), ex.getWorkspace()));
-    }
-
     @ExceptionHandler(ValidationException.class)
     ResponseEntity<ApiError> validationException(ValidationException ex, HttpServletRequest request) {
-        return ResponseEntity.status(ValidationException.UNPROCESSABLE_CONTENT).body(error(request, ValidationException.UNPROCESSABLE_CONTENT,
-                ex.getCode(), ex.getMessage(), ex.getMessageArguments(), null, null));
+        return ResponseEntity.status(ex.getStatus()).body(error(request, ex.getStatus(),
+                ex.getCode(), ex.getMessage(), ex.getMessageArguments(), ex.getVersion(), ex.getWorkspace()));
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

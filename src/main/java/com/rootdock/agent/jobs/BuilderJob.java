@@ -1,5 +1,6 @@
 package com.rootdock.agent.jobs;
 
+import com.rootdock.agent.common.exceptions.ValidationException;
 import com.rootdock.agent.version.CodexRunner;
 import com.rootdock.agent.version.VersionService;
 import jakarta.annotation.PreDestroy;
@@ -87,7 +88,7 @@ public class BuilderJob {
             var result = versions.create(job.projectSlug(), job.prompt(), containerName(job.id()), job.fromVersion(),
                     source -> jobDao.recordSourceVersion(job.id(), source));
             completion.complete(job.id(), job.userId(), result.version(), result.workspace(), result.output());
-        } catch (VersionService.RunFailure failure) {
+        } catch (ValidationException failure) {
             try {
                 jobDao.fail(job.id(), failure.getVersion(), failure.getWorkspace(), failure.getMessage());
             } catch (RuntimeException exception) {

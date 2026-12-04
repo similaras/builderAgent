@@ -15,4 +15,7 @@
     <changeSet id="006-grant-builder-projects" author="builder" dbms="postgresql">
         <sql>GRANT SELECT, INSERT ON TABLE builder_projects TO "${appUserName}"</sql>
     </changeSet>
+    <changeSet id="010-grant-project-job-delete" author="builder" dbms="postgresql">
+        <sql>GRANT DELETE, UPDATE ON TABLE builder_projects, builder_jobs TO "${appUserName}"</sql>
+    </changeSet>
 </databaseChangeLog>

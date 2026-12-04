@@ -401,3 +401,5 @@ Prisijungusio naudotojo tokenų balansui (naudotojas nustatomas pagal JWT):
 Pakartotinai sukurti balanso negalima (409). Nepakankamas balansas taip pat grąžina 409, o nerastas balansas – 404.
 
 Tokenų nustatymai: `TOKEN_DEFAULT_BALANCE` (numatytasis `5000`) ir `TOKEN_JOB_COST` (numatytasis `1000`). Keičiant pradinį balansą, jis taikomas tik naujai kuriamiems įrašams.
+
+`DELETE /api/versions/projects/{projectSlug}` pašalina prisijungusiam naudotojui priklausantį projektą, jo darbus ir workspace katalogą. Jei projektas turi laukiančių ar vykdomų darbų, grąžinamas 409.

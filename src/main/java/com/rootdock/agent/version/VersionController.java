@@ -1,5 +1,6 @@
 package com.rootdock.agent.version;
 
+import com.rootdock.agent.common.exceptions.ValidationException;
 import com.rootdock.agent.project.ProjectService;
 import com.rootdock.agent.user.UserTokenBalanceService;
 import com.rootdock.agent.project.ProjectSlug;
@@ -53,10 +54,16 @@ public class VersionController {
     @GetMapping("/api/versions/history/{projectSlug}")
     public List<String> getHistory(@PathVariable String projectSlug) {
         if (!ProjectSlug.isValid(projectSlug)) {
-            throw new VersionService.RunFailure(org.springframework.http.HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
+            throw new ValidationException(org.springframework.http.HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
         }
         projects.requireOwner(userRequestScope.getUserId().toString(), projectSlug);
         return versions.history(projectSlug);
+    }
+
+    @DeleteMapping("/api/versions/projects/{projectSlug}")
+    @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void deleteProject(@PathVariable String projectSlug) {
+        projects.delete(userRequestScope.getUserId().toString(), projectSlug);
     }
 
     @GetMapping("/api/versions/projects")
@@ -67,7 +74,7 @@ public class VersionController {
     @GetMapping("/api/jobs/history/{projectSlug}")
     public List<JobBuilderService.Job> getJobHistory(@PathVariable String projectSlug) {
         if (!ProjectSlug.isValid(projectSlug)) {
-            throw new VersionService.RunFailure(org.springframework.http.HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
+            throw new ValidationException(org.springframework.http.HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
         }
         String userId = userRequestScope.getUserId().toString();
         projects.requireOwner(userId, projectSlug);

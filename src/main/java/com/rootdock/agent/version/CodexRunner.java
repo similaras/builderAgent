@@ -1,5 +1,6 @@
 package com.rootdock.agent.version;
 
+import com.rootdock.agent.common.exceptions.ValidationException;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Files;
@@ -38,21 +39,21 @@ public class CodexRunner {
             process = builder.start();
             process.getOutputStream().close();
             if (!process.waitFor(properties.timeout().toMillis(), TimeUnit.MILLISECONDS)) {
-                throw new VersionService.RunFailure(HttpStatus.GATEWAY_TIMEOUT, "Codex execution timed out", null, null);
+                throw new ValidationException(HttpStatus.GATEWAY_TIMEOUT, "Codex execution timed out", null, null);
             }
             if (process.exitValue() != 0) {
-                throw new VersionService.RunFailure(HttpStatus.BAD_GATEWAY,
+                throw new ValidationException(HttpStatus.BAD_GATEWAY,
                         "Codex execution failed with exit code " + process.exitValue(), null, null);
             }
             if (Files.size(outputFile) > 1024 * 1024) {
-                throw new VersionService.RunFailure(HttpStatus.BAD_GATEWAY, "Agent response exceeds 1 MiB", null, null);
+                throw new ValidationException(HttpStatus.BAD_GATEWAY, "Agent response exceeds 1 MiB", null, null);
             }
             return Files.readString(outputFile, StandardCharsets.UTF_8);
         } catch (IOException exception) {
-            throw new VersionService.RunFailure(HttpStatus.BAD_GATEWAY, "Could not run Docker Compose", null, null);
+            throw new ValidationException(HttpStatus.BAD_GATEWAY, "Could not run Docker Compose", null, null);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            throw new VersionService.RunFailure(HttpStatus.SERVICE_UNAVAILABLE, "Execution interrupted", null, null);
+            throw new ValidationException(HttpStatus.SERVICE_UNAVAILABLE, "Execution interrupted", null, null);
         } finally {
             if (process != null && process.isAlive()) {
                 try {
@@ -83,15 +84,15 @@ public class CodexRunner {
         Path instructionsPath = properties.projectPath().resolve("agent-instructions.md");
         try {
             if (Files.size(instructionsPath) > 32 * 1024) {
-                throw new VersionService.RunFailure(HttpStatus.INTERNAL_SERVER_ERROR, "Agent instructions exceed 32 KiB", null, null);
+                throw new ValidationException(HttpStatus.INTERNAL_SERVER_ERROR, "Agent instructions exceed 32 KiB", null, null);
             }
             String instructions = Files.readString(instructionsPath, StandardCharsets.UTF_8);
             if (instructions.isBlank()) {
-                throw new VersionService.RunFailure(HttpStatus.INTERNAL_SERVER_ERROR, "Agent instructions are empty", null, null);
+                throw new ValidationException(HttpStatus.INTERNAL_SERVER_ERROR, "Agent instructions are empty", null, null);
             }
             return instructions;
         } catch (IOException exception) {
-            throw new VersionService.RunFailure(HttpStatus.INTERNAL_SERVER_ERROR, "Could not read agent-instructions.md", null, null);
+            throw new ValidationException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not read agent-instructions.md", null, null);
         }
     }
 

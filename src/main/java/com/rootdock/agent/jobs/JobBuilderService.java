@@ -1,6 +1,9 @@
 package com.rootdock.agent.jobs;
 
+import com.rootdock.agent.common.exceptions.ValidationException;
 import com.rootdock.agent.version.VersionService;
+import com.rootdock.agent.project.ProjectDao;
+import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -10,18 +13,22 @@ import org.springframework.stereotype.Service;
 @Service
 public class JobBuilderService {
     private final JobBuilderDao jobDao;
+    private final ProjectDao projects;
 
-    public JobBuilderService(JobBuilderDao jobDao) {
+    public JobBuilderService(JobBuilderDao jobDao, ProjectDao projects) {
         this.jobDao = jobDao;
+        this.projects = projects;
     }
 
+    @Transactional
     public Job submit(String userId, String projectSlug, String prompt, String fromVersion) {
+        projects.lockOwned(projectSlug, userId);
         return get(jobDao.insert(userId, projectSlug, prompt, fromVersion), userId);
     }
 
     public Job get(UUID id, String userId) {
         JobBuilderEntity entity = jobDao.findByIdAndUserId(id, userId).orElseThrow(() ->
-                new VersionService.RunFailure(HttpStatus.NOT_FOUND, "Job not found", null, null));
+                new ValidationException(HttpStatus.NOT_FOUND, "Job not found", null, null));
         return toJob(entity);
     }
 

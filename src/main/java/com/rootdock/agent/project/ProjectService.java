@@ -1,6 +1,8 @@
 package com.rootdock.agent.project;
 
+import com.rootdock.agent.common.exceptions.ValidationException;
 import com.rootdock.agent.version.VersionService;
+import com.rootdock.agent.jobs.JobBuilderDao;
 import java.util.List;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -12,19 +14,21 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProjectService {
     private final ProjectDao projects;
     private final VersionService versions;
+    private final JobBuilderDao jobs;
 
-    public ProjectService(ProjectDao projects, VersionService versions) {
+    public ProjectService(ProjectDao projects, VersionService versions, JobBuilderDao jobs) {
         this.projects = projects;
         this.versions = versions;
+        this.jobs = jobs;
     }
 
     @Transactional
     public VersionService.InitiatedVersion initiate(String userId, String projectSlug, String projectName, String cloneFrom) {
-        if (!ProjectSlug.isValid(projectSlug)) throw new VersionService.RunFailure(HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
+        if (!ProjectSlug.isValid(projectSlug)) throw new ValidationException(HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
         try {
             projects.insert(userId, projectSlug, projectName);
         } catch (DataIntegrityViolationException ex) {
-            throw new VersionService.RunFailure(HttpStatus.CONFLICT, "Project slug already in use", null, null);
+            throw new ValidationException(HttpStatus.CONFLICT, "Project slug already in use", null, null);
         }
         var result = versions.initiate(projectSlug, cloneFrom);
         return new VersionService.InitiatedVersion(userId, result.cloneFrom(), result.version(), projectSlug, projectName);
@@ -39,9 +43,18 @@ public class ProjectService {
 
     public record ProjectSummary(String projectSlug, String projectName) {}
 
+    @Transactional
+    public void delete(String userId, String projectSlug) {
+        if (!ProjectSlug.isValid(projectSlug)) throw new ValidationException(HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
+        var project = projects.lockOwned(projectSlug, userId);
+        jobs.deleteProjectJobs(projectSlug, userId);
+        versions.stageWorkspaceDeletion(projectSlug);
+        projects.delete(project);
+    }
+
     public void requireOwner(String userId, String projectSlug) {
         if (!projects.belongsToUser(userId, projectSlug)) {
-            throw new VersionService.RunFailure(HttpStatus.NOT_FOUND, "Project not found", null, null);
+            throw new ValidationException(HttpStatus.NOT_FOUND, "Project not found", null, null);
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.rootdock.agent.jobs;
 
+import com.rootdock.agent.common.exceptions.ValidationException;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
@@ -32,6 +33,14 @@ public class JobBuilderDao {
 
     public List<JobBuilderEntity> findHistory(String projectSlug, String userId) {
         return repository.findByProjectSlugAndUserIdOrderByCreatedAtDescIdDesc(projectSlug, userId);
+    }
+
+    public void deleteProjectJobs(String projectSlug, String userId) {
+        var statuses = jdbc.queryForList("SELECT status FROM builder_jobs WHERE project_slug=? AND user_id=? FOR UPDATE", String.class, projectSlug, userId);
+        if (statuses.stream().anyMatch(status -> status.equals("QUEUED") || status.equals("RUNNING"))) {
+            throw new com.rootdock.agent.common.exceptions.ValidationException(org.springframework.http.HttpStatus.CONFLICT, "Project has queued or running jobs", null, null);
+        }
+        jdbc.update("DELETE FROM builder_jobs WHERE project_slug=? AND user_id=?", projectSlug, userId);
     }
 
     public List<UUID> findRunningIds() {

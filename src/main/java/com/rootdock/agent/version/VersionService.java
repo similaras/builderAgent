@@ -1,5 +1,6 @@
 package com.rootdock.agent.version;
 
+import com.rootdock.agent.common.exceptions.ValidationException;
 import com.rootdock.agent.project.ProjectSlug;
 
 import java.io.IOException;
@@ -14,6 +15,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.ReentrantLock;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @Service
 public class VersionService {
@@ -28,7 +31,7 @@ public class VersionService {
 
     public InitializedProject initiate(String projectSlug, String cloneFrom) {
         if (!ProjectSlug.isValid(projectSlug) || cloneFrom == null || !cloneFrom.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")) {
-            throw new RunFailure(HttpStatus.BAD_REQUEST, "Invalid projectSlug or cloneFrom", null, null);
+            throw new ValidationException(HttpStatus.BAD_REQUEST, "Invalid projectSlug or cloneFrom", null, null);
         }
         ProjectLock entry = acquireProjectLock(projectSlug);
         Path staging = null;
@@ -38,7 +41,7 @@ public class VersionService {
             Path projects = root.resolve("projects");
             Path source = projects.resolve(cloneFrom);
             if (Files.isSymbolicLink(projects) || !Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)) {
-                throw new RunFailure(HttpStatus.NOT_FOUND, "Project not found", null, null);
+                throw new ValidationException(HttpStatus.NOT_FOUND, "Project not found", null, null);
             }
             Path projectDirectory = root.resolve(projectSlug);
             Files.createDirectory(projectDirectory);
@@ -51,9 +54,9 @@ public class VersionService {
             createdProject = null;
             return new InitializedProject(projectSlug, cloneFrom, "v1");
         } catch (FileAlreadyExistsException exception) {
-            throw new RunFailure(HttpStatus.CONFLICT, "Project already has a version", null, null);
+            throw new ValidationException(HttpStatus.CONFLICT, "Project already has a version", null, null);
         } catch (IOException exception) {
-            throw new RunFailure(HttpStatus.INTERNAL_SERVER_ERROR, "Could not initialize version workspace", null, null);
+            throw new ValidationException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not initialize version workspace", null, null);
         } finally {
             if (staging != null) {
                 try (var paths = Files.walk(staging)) {
@@ -86,10 +89,10 @@ public class VersionService {
                          Consumer<String> recordSource) {
         if (!ProjectSlug.isValid(projectSlug)
                 || prompt == null || prompt.isBlank() || prompt.length() > 32000 || prompt.indexOf('\0') >= 0) {
-            throw new RunFailure(HttpStatus.BAD_REQUEST, "Invalid projectSlug or prompt", null, null);
+            throw new ValidationException(HttpStatus.BAD_REQUEST, "Invalid projectSlug or prompt", null, null);
         }
         if (fromVersion != null && (fromVersion.length() > 32 || !fromVersion.matches("v[0-9]+"))) {
-            throw new RunFailure(HttpStatus.BAD_REQUEST, "Invalid fromVersion", null, null);
+            throw new ValidationException(HttpStatus.BAD_REQUEST, "Invalid fromVersion", null, null);
         }
         ProjectLock entry = acquireProjectLock(projectSlug);
         String version = null;
@@ -110,7 +113,7 @@ public class VersionService {
             if (fromVersion != null) {
                 source = projectDirectory.resolve(fromVersion);
                 if (!Files.isDirectory(source, LinkOption.NOFOLLOW_LINKS)) {
-                    throw new RunFailure(HttpStatus.NOT_FOUND, "Source version not found", null, null);
+                    throw new ValidationException(HttpStatus.NOT_FOUND, "Source version not found", null, null);
                 }
             }
             if (source != null) recordSource.accept(source.getFileName().toString());
@@ -122,11 +125,11 @@ public class VersionService {
             String output = containerName == null ? runner.run(destination, prompt) : runner.run(destination, prompt, containerName);
             updateLatest(projectDirectory, version);
             return new Result(projectSlug, version, destination.toString(), "DONE", output);
-        } catch (RunFailure exception) {
-            throw new RunFailure(exception.status, exception.getMessage(), version,
+        } catch (ValidationException exception) {
+            throw new ValidationException(exception.getStatus(), exception.getMessage(), version,
                     destination == null ? null : destination.toString());
         } catch (IOException | ArithmeticException | NumberFormatException exception) {
-            throw new RunFailure(HttpStatus.INTERNAL_SERVER_ERROR, "Could not prepare version workspace", version,
+            throw new ValidationException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not prepare version workspace", version,
                     destination == null ? null : destination.toString());
         } finally {
             entry.lock.unlock();
@@ -136,11 +139,11 @@ public class VersionService {
 
     public List<String> history(String projectSlug) {
         if (!ProjectSlug.isValid(projectSlug)) {
-            throw new RunFailure(HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
+            throw new ValidationException(HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
         }
         Path directory = properties.workspacePath().resolve(projectSlug);
         if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) {
-            throw new RunFailure(HttpStatus.NOT_FOUND, "Project workspace not found", null, null);
+            throw new ValidationException(HttpStatus.NOT_FOUND, "Project workspace not found", null, null);
         }
         try (var paths = Files.list(directory)) {
             return paths.filter(path -> Files.isDirectory(path, LinkOption.NOFOLLOW_LINKS))
@@ -150,8 +153,47 @@ public class VersionService {
                             .thenComparing(Comparator.naturalOrder()))
                     .toList();
         } catch (IOException ex) {
-            throw new RunFailure(HttpStatus.INTERNAL_SERVER_ERROR, "Could not read project versions", null, null);
+            throw new ValidationException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not read project versions", null, null);
         }
+    }
+
+    public void stageWorkspaceDeletion(String projectSlug) {
+        if (!ProjectSlug.isValid(projectSlug)) throw new ValidationException(HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) throw new IllegalStateException("Transaction required");
+        Path directory = properties.workspacePath().resolve(projectSlug);
+        Path staged = properties.workspacePath().resolve(".deleted-" + java.util.UUID.randomUUID());
+        try {
+            if (!Files.exists(directory, LinkOption.NOFOLLOW_LINKS)) return;
+            if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Invalid project directory");
+            Files.move(directory, staged, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException ex) {
+            throw new ValidationException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not prepare project workspace deletion", null, null);
+        }
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override public void afterCommit() {
+                try {
+                    Files.walkFileTree(staged, new SimpleFileVisitor<>() {
+                        @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                            Files.delete(file); return FileVisitResult.CONTINUE;
+                        }
+                        @Override public FileVisitResult postVisitDirectory(Path dir, IOException error) throws IOException {
+                            if (error != null) throw error;
+                            Files.delete(dir); return FileVisitResult.CONTINUE;
+                        }
+                    });
+                } catch (IOException ex) {
+                    throw new ValidationException(HttpStatus.INTERNAL_SERVER_ERROR, "Project deleted but workspace cleanup failed: " + staged.getFileName(), null, null);
+                }
+            }
+            @Override public void afterCompletion(int status) {
+                if (status == STATUS_COMMITTED) return;
+                try { Files.move(staged, directory, StandardCopyOption.ATOMIC_MOVE); }
+                catch (IOException ex) {
+                    System.getLogger(VersionService.class.getName()).log(System.Logger.Level.ERROR,
+                            "Could not restore project workspace: " + staged, ex);
+                }
+            }
+        });
     }
 
     private ProjectLock acquireProjectLock(String projectSlug) {
@@ -162,7 +204,7 @@ public class VersionService {
         });
         if (!entry.lock.tryLock()) {
             releaseReference(projectSlug, entry);
-            throw new RunFailure(HttpStatus.CONFLICT, "Another version is being created; retry later", null, null);
+            throw new ValidationException(HttpStatus.CONFLICT, "Another version is being created; retry later", null, null);
         }
         return entry;
     }
@@ -226,19 +268,4 @@ public class VersionService {
 
     public record Result(String projectSlug, String version, String workspace, String status, String output) {}
 
-    public static class RunFailure extends RuntimeException {
-        final HttpStatus status;
-        final String version;
-        final String workspace;
-        public RunFailure(HttpStatus status, String message, String version, String workspace) {
-            super(message);
-            this.status = status;
-            this.version = version;
-            this.workspace = workspace;
-        }
-
-        public HttpStatus getStatus() { return status; }
-        public String getVersion() { return version; }
-        public String getWorkspace() { return workspace; }
-    }
 }
