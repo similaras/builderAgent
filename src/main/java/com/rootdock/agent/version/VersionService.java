@@ -123,10 +123,11 @@ public class VersionService {
             destination = projectDirectory.resolve(version);
             Files.createDirectory(destination);
             if (source != null) copy(source, destination);
-            String output = prompt == null || prompt.isBlank() ? ""
+            boolean runContainer = shouldRunContainer(prompt, fromVersion);
+            String output = !runContainer ? ""
                     : containerName == null ? runner.run(destination, prompt) : runner.run(destination, prompt, containerName);
             updateLatest(projectDirectory, version);
-            return new Result(projectSlug, version, destination.toString(), "DONE", output);
+            return new Result(projectSlug, version, destination.toString(), "DONE", output, runContainer);
         } catch (ValidationException exception) {
             throw new ValidationException(exception.getStatus(), exception.getMessage(), version,
                     destination == null ? null : destination.toString());
@@ -256,6 +257,10 @@ public class VersionService {
 
     public record InitiatedVersion(String userId, String cloneFrom, String version, String projectSlug, String projectName) {}
 
-    public record Result(String projectSlug, String version, String workspace, String status, String output) {}
+    public static boolean shouldRunContainer(String prompt, String fromVersion) {
+        return !(fromVersion != null && (prompt == null || prompt.isBlank()));
+    }
+
+    public record Result(String projectSlug, String version, String workspace, String status, String output, boolean containerExecuted) {}
 
 }

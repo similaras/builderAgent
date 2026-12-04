@@ -88,7 +88,7 @@ public class BuilderJob {
             var result = versions.create(job.projectSlug(), job.prompt(), containerName(job.id()), job.fromVersion(),
                     source -> jobDao.recordSourceVersion(job.id(), source));
             completion.complete(job.id(), job.userId(), result.version(), result.workspace(), result.output(),
-                    job.prompt() != null && !job.prompt().isBlank());
+                    result.containerExecuted());
         } catch (ValidationException failure) {
             try {
                 jobDao.fail(job.id(), failure.getVersion(), failure.getWorkspace(), failure.getMessage());
