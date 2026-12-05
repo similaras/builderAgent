@@ -403,3 +403,5 @@ Pakartotinai sukurti balanso negalima (409). Nepakankamas balansas taip pat grą
 Tokenų nustatymai: `TOKEN_DEFAULT_BALANCE` (numatytasis `5000`) ir `TOKEN_JOB_COST` (numatytasis `1000`). Keičiant pradinį balansą, jis taikomas tik naujai kuriamiems įrašams.
 
 `DELETE /api/versions/projects/{projectSlug}` pašalina prisijungusiam naudotojui priklausantį projektą, jo darbus, o workspace katalogą perkelia į `workspace/deleted/` su unikaliu vardu. Jei projektas turi laukiančių ar vykdomų darbų, grąžinamas 409.
+
+Baigus versijos generavimą ar atkūrimą, Gotenberg sukuria `workspace/{projectSlug}/{version}/screenshot/preview.png`. `SCREENSHOT_GOTENBERG_URL` nustato Gotenberg adresą API procesui, o `SCREENSHOT_PREVIEW_URL_TEMPLATE` – puslapio URL šabloną (`%s` pakeičiamas projekto slug). Jei screenshot nepavyksta, darbas pažymimas `FAILED`.

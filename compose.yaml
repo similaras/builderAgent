@@ -7,6 +7,8 @@ services:
     environment:
       SERVER_ADDRESS: 0.0.0.0
       RUNNER_PROJECT_DIRECTORY: ${PWD}
+      SCREENSHOT_GOTENBERG_URL: ${SCREENSHOT_GOTENBERG_URL:-http://services:3000}
+      SCREENSHOT_PREVIEW_URL_TEMPLATE: ${SCREENSHOT_PREVIEW_URL_TEMPLATE:-http://%s.preview.localhost}
       TOKEN_DEFAULT_BALANCE: ${TOKEN_DEFAULT_BALANCE:-5000}
       TOKEN_JOB_COST: ${TOKEN_JOB_COST:-1000}
       DB_URL: ${DB_URL_CONTAINER:-jdbc:postgresql://host.docker.internal:5432/builder?currentSchema=core}
@@ -84,7 +86,7 @@ services:
         CHROMIUM_MAX_CONCURRENCY: "2"
         CHROMIUM_MAX_QUEUE_SIZE: "10"
         CHROMIUM_DENY_PRIVATE_IPS: "false"
-        CHROMIUM_HOST_RESOLVER_RULES: "MAP *.preview.localhost host.docker.internal"
+        CHROMIUM_HOST_RESOLVER_RULES: "MAP *.preview.localhost preview-nginx"
 
         WEBHOOK_DISABLE: "true"
         PDF_DISABLE_ROUTES: "true"

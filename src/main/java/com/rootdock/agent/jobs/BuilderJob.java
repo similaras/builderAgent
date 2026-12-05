@@ -3,6 +3,7 @@ package com.rootdock.agent.jobs;
 import com.rootdock.agent.common.exceptions.ValidationException;
 import com.rootdock.agent.version.CodexRunner;
 import com.rootdock.agent.version.VersionService;
+import com.rootdock.agent.version.VersionScreenshotService;
 import jakarta.annotation.PreDestroy;
 import java.sql.SQLException;
 import java.util.UUID;
@@ -21,19 +22,21 @@ public class BuilderJob {
     private final VersionService versions;
     private final CodexRunner runner;
     private final JobCompletionService completion;
+    private final VersionScreenshotService screenshots;
     private final ExecutorService executor;
     private final Semaphore slots;
     private final AtomicBoolean stopped = new AtomicBoolean();
     private JobBuilderDao.WorkerLock workerLock;
     private boolean recovered;
 
-    public BuilderJob(JobBuilderDao jobDao, VersionService versions, CodexRunner runner, JobCompletionService completion,
+    public BuilderJob(JobBuilderDao jobDao, VersionService versions, CodexRunner runner, JobCompletionService completion, VersionScreenshotService screenshots,
             @Value("${runner.max-concurrent-jobs:3}") int concurrency) {
         if (concurrency < 1 || concurrency > 100) throw new IllegalArgumentException("Invalid job worker limit");
         this.jobDao = jobDao;
         this.versions = versions;
         this.runner = runner;
         this.completion = completion;
+        this.screenshots = screenshots;
         this.executor = Executors.newFixedThreadPool(concurrency);
         this.slots = new Semaphore(concurrency);
     }
@@ -87,6 +90,7 @@ public class BuilderJob {
             }
             var result = versions.create(job.projectSlug(), job.prompt(), containerName(job.id()), job.fromVersion(),
                     source -> jobDao.recordSourceVersion(job.id(), source));
+            screenshots.capture(job.projectSlug(), result.version());
             completion.complete(job.id(), job.userId(), result.version(), result.workspace(), result.output(),
                     result.containerExecuted());
         } catch (ValidationException failure) {
