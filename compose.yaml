@@ -92,8 +92,8 @@ services:
         PDF_DISABLE_ROUTES: "true"
         PDF_DISABLE_STAGES: "true"
 
-      mem_limit: 1g
-      cpus: 1
+      mem_limit: 512mb
+      cpus: 0.5
       shm_size: 512m
 
       security_opt:
