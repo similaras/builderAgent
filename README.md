@@ -365,7 +365,7 @@ curl -sS https://api.openai.com/v1/images/generations \
 | jq -r '.data[0].b64_json' \
 | base64 --decode > ./workspace/user1/public/images/hero.webp
 
-Projektai identifikuojami unikaliu `projectSlug`: mažosios lotyniškos raidės ir vidiniai brūkšneliai, iki 63 simbolių; pradžioje ir pabaigoje turi būti raidė. Jis naudojamas peržiūros adrese
+Projektai identifikuojami unikaliu `projectSlug`: mažosios lotyniškos raidės, skaitmenys ir vidiniai brūkšneliai, iki 63 simbolių; pradžioje ir pabaigoje turi būti raidė arba skaitmuo. Jis naudojamas peržiūros adrese
 `http://{projectSlug}.preview.localhost:9090/` ir kataloge `workspace/{projectSlug}`.
 Tas pats `userId` gali turėti kelis projektus. Inicijuojant ir redaguojant projektą `userId` gaunamas iš JWT. Redaguoti galima tik tam naudotojui priklausantį projektą.
 
