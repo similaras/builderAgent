@@ -2,15 +2,20 @@ package com.rootdock.agent.version;
 
 import com.rootdock.agent.common.exceptions.ValidationException;
 import java.io.IOException;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.nio.file.Path;
 import java.nio.file.Files;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Component
 public class CodexRunner {
+    private static final Logger log = LoggerFactory.getLogger(CodexRunner.class);
     private final RunnerProperties properties;
 
     public CodexRunner(RunnerProperties properties) { this.properties = properties; }
@@ -35,12 +40,23 @@ public class CodexRunner {
             builder.environment().put("WORKSPACE_PATH", workspace.toString());
             // Codex writes its final response to stdout; progress remains in stderr.
             builder.redirectOutput(outputFile.toFile());
-            builder.redirectError(ProcessBuilder.Redirect.INHERIT);
             process = builder.start();
+            Process runningProcess = process;
+            Thread progressLogger = Thread.ofVirtual().start(() -> {
+                try (var reader = new BufferedReader(new InputStreamReader(runningProcess.getErrorStream(), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        log.info("Codex [{}]: {}", containerName != null ? containerName : workspace, line);
+                    }
+                } catch (IOException exception) {
+                    log.warn("Could not read Codex progress output", exception);
+                }
+            });
             process.getOutputStream().close();
             if (!process.waitFor(properties.timeout().toMillis(), TimeUnit.MILLISECONDS)) {
                 throw new ValidationException(HttpStatus.GATEWAY_TIMEOUT, "Codex execution timed out", null, null);
             }
+            progressLogger.join(2000);
             if (process.exitValue() != 0) {
                 throw new ValidationException(HttpStatus.BAD_GATEWAY,
                         "Codex execution failed with exit code " + process.exitValue(), null, null);
