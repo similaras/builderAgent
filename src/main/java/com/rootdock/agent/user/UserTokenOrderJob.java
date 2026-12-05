@@ -17,6 +17,8 @@ public class UserTokenOrderJob {
     private final UserTokenOrderProcessor processor;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final AtomicBoolean running = new AtomicBoolean();
+    private final AtomicBoolean missingTokenLogged = new AtomicBoolean();
+    private final AtomicBoolean startedLogged = new AtomicBoolean();
 
     public UserTokenOrderJob(UserTokenOrderRepository orders, OrderStatusClient client, UserTokenOrderProcessor processor) {
         this.orders = orders;
@@ -26,10 +28,17 @@ public class UserTokenOrderJob {
 
     @Scheduled(fixedDelayString = "${orders.poll-interval:3s}")
     public void schedule() {
-        if (!client.isConfigured() || !running.compareAndSet(false, true)) return;
+        if (!client.isConfigured()) {
+            if (missingTokenLogged.compareAndSet(false, true))
+                log.warn("Token order polling is disabled because ORDER_API_TOKEN is not configured");
+            return;
+        }
+        if (startedLogged.compareAndSet(false, true)) log.info("Token order polling started");
+        if (!running.compareAndSet(false, true)) return;
         try {
             worker.execute(() -> {
                 try { poll(); }
+                catch (RuntimeException ex) { log.error("Token order polling failed", ex); }
                 finally { running.set(false); }
             });
         } catch (RuntimeException ex) {
@@ -39,7 +48,9 @@ public class UserTokenOrderJob {
     }
 
     void poll() {
-        for (var order : orders.findAllByStatus(UserTokenOrderStatus.WAITING_PAYMENT)) {
+        var pending = orders.findAllByStatus(UserTokenOrderStatus.WAITING_PAYMENT);
+        if (!pending.isEmpty()) log.debug("Checking {} token orders awaiting payment", pending.size());
+        for (var order : pending) {
             try {
                 processor.process(order.getId(), client.getStatus(order.getOrderNumber()));
             } catch (InterruptedException ex) {
