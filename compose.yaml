@@ -76,7 +76,7 @@ services:
     container_name: rootdock-preview-php
     build:
       context: ./php
-      dockerfile: Dockerfile
+      dockerfile: ../Dockerfile.php
     #profiles: ["preview"]
     cpus: ${PREVIEW_CPUS:-0.5}
     mem_limit: ${PREVIEW_MEMORY:-256m}
