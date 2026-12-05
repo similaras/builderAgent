@@ -6,6 +6,7 @@ services:
     working_dir: ${PWD}
     environment:
       SERVER_ADDRESS: 0.0.0.0
+      API_LOG_FILE: /app/logs/api-builder.log
       RUNNER_PROJECT_DIRECTORY: ${PWD}
       SCREENSHOT_GOTENBERG_URL: ${SCREENSHOT_GOTENBERG_URL:-http://services:3000}
       SCREENSHOT_PREVIEW_URL_TEMPLATE: ${SCREENSHOT_PREVIEW_URL_TEMPLATE:-http://%s.preview.localhost}
@@ -23,6 +24,7 @@ services:
       - "${API_PORT:-8080}:8080"
       - "5006:5005"
     volumes:
+      - api-logs:/app/logs
       - ${PWD}:${PWD}
       - /var/run/docker.sock:/var/run/docker.sock
     group_add:
@@ -111,3 +113,6 @@ services:
 
       security_opt:
         - no-new-privileges:true
+
+volumes:
+  api-logs:
