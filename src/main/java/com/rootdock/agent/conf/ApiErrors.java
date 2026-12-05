@@ -20,14 +20,13 @@ import org.springframework.web.server.ResponseStatusException;
 @RestControllerAdvice
 public class ApiErrors {
     private static final Logger log = LoggerFactory.getLogger(ApiErrors.class);
-    private static final String REFERENCE_ID = "referenceId";
 
     public static ApiError error(HttpServletRequest request, HttpStatus status, String code, String message,
                                  List<String> arguments, String version, String workspace) {
-        String referenceId = (String) request.getAttribute(REFERENCE_ID);
+        String referenceId = (String) request.getAttribute(ReferenceIdFilter.REFERENCE_ID);
         if (referenceId == null) {
             referenceId = UUID.randomUUID().toString();
-            request.setAttribute(REFERENCE_ID, referenceId);
+            request.setAttribute(ReferenceIdFilter.REFERENCE_ID, referenceId);
         }
         return new ApiError(Instant.now(), status.value(), status.getReasonPhrase(), code, message,
                 referenceId, request.getRequestURI(), arguments, version, workspace);
@@ -35,24 +34,27 @@ public class ApiErrors {
 
     @ExceptionHandler(ValidationException.class)
     ResponseEntity<ApiError> validationException(ValidationException ex, HttpServletRequest request) {
-        return ResponseEntity.status(ex.getStatus()).body(error(request, ex.getStatus(),
-                ex.getCode(), ex.getMessage(), ex.getMessageArguments(), ex.getVersion(), ex.getWorkspace()));
+        ApiError body = error(request, ex.getStatus(), ex.getCode(), ex.getMessage(), ex.getMessageArguments(), ex.getVersion(), ex.getWorkspace());
+        log.info("Validation failed [{}] {} code={} referenceId={}", request.getMethod(), request.getRequestURI(), body.code(), body.referenceId());
+        return ResponseEntity.status(ex.getStatus()).body(body);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ResponseEntity<ApiError> validation(MethodArgumentNotValidException ex, HttpServletRequest request) {
         var details = ex.getBindingResult().getFieldErrors().stream()
                 .map(item -> item.getField() + ": " + item.getDefaultMessage()).toList();
-        return ResponseEntity.badRequest().body(error(request, HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
-                "Validation failed", details, null, null));
+        ApiError body = error(request, HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Validation failed", details, null, null);
+        log.info("Validation failed [{}] {} referenceId={} details={}", request.getMethod(), request.getRequestURI(), body.referenceId(), details);
+        return ResponseEntity.badRequest().body(body);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
     ResponseEntity<ApiError> constraint(ConstraintViolationException ex, HttpServletRequest request) {
         var details = ex.getConstraintViolations().stream()
                 .map(item -> item.getPropertyPath() + ": " + item.getMessage()).toList();
-        return ResponseEntity.badRequest().body(error(request, HttpStatus.BAD_REQUEST, "CONSTRAINT_VIOLATION",
-                "Constraint violation", details, null, null));
+        ApiError body = error(request, HttpStatus.BAD_REQUEST, "CONSTRAINT_VIOLATION", "Constraint violation", details, null, null);
+        log.info("Constraint violation [{}] {} referenceId={} details={}", request.getMethod(), request.getRequestURI(), body.referenceId(), details);
+        return ResponseEntity.badRequest().body(body);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

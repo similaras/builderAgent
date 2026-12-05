@@ -33,6 +33,7 @@ public class SecurityConfiguration {
                     JsonMapper.builder().build().writeValue(response.getOutputStream(), ApiErrors.error(request, HttpStatus.UNAUTHORIZED,
                             "UNAUTHORIZED", "Authentication required", List.of(), null, null));
                 }))
+                .addFilterBefore(new ReferenceIdFilter(), UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(new CustomerJwtFilter(verifier), UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
