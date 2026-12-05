@@ -407,3 +407,7 @@ Tokenų nustatymai: `TOKEN_DEFAULT_BALANCE` (numatytasis `5000`) ir `TOKEN_JOB_C
 Baigus versijos generavimą ar atkūrimą, Gotenberg sukuria `workspace/{projectSlug}/{version}/screenshot/preview.png`. `SCREENSHOT_GOTENBERG_URL` nustato Gotenberg adresą API procesui, o `SCREENSHOT_PREVIEW_URL_TEMPLATE` – puslapio URL šabloną (`%s` pakeičiamas projekto slug). Jei screenshot nepavyksta, darbas pažymimas `FAILED`.
 
 Gotenberg žurnalas rašomas į `gotenberg/logs/gotenberg.log` ir išlieka matomas per `docker logs rootdock-screenshot`. Katalogas turi būti rašomas konteinerio naudotojui (oficialaus atvaizdo UID/GID 1001).
+
+`preview-php` Apache access ir error žurnalai rašomi į `php/logs/access.log` ir `php/logs/error.log`; juos taip pat galima peržiūrėti per `docker compose logs preview-php`.
+
+`preview-nginx` access ir error žurnalai rašomi į `nginx/logs/access.log` ir `nginx/logs/error.log`; juos taip pat galima peržiūrėti per `docker compose logs preview-nginx`.

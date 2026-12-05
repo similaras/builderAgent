@@ -8,3 +8,5 @@ wrokspaces/
 .idea/
 
 /gotenberg/logs/
+/php/logs/
+/nginx/logs/
