@@ -6,3 +6,5 @@ wrokspaces/
 
 # IDE
 .idea/
+
+/gotenberg/logs/

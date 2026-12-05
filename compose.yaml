@@ -75,6 +75,17 @@ services:
       image: gotenberg/gotenberg:9-chromium
       container_name: rootdock-screenshot
       restart: unless-stopped
+      entrypoint: ["/usr/bin/tini", "--", "/bin/bash", "-c"]
+      command:
+        - |
+          if [ ! -w /var/log/gotenberg ]; then
+            echo "Gotenberg log directory is not writable by the container user" >&2
+            exit 1
+          fi
+          exec > >(tee -a /var/log/gotenberg/gotenberg.log) 2>&1
+          exec gotenberg
+      volumes:
+        - ./gotenberg/logs:/var/log/gotenberg
 
       ports:
         - "127.0.0.1:3005:3000"

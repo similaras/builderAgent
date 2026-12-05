@@ -405,3 +405,5 @@ Tokenų nustatymai: `TOKEN_DEFAULT_BALANCE` (numatytasis `5000`) ir `TOKEN_JOB_C
 `DELETE /api/versions/projects/{projectSlug}` pašalina prisijungusiam naudotojui priklausantį projektą, jo darbus, o workspace katalogą perkelia į `workspace/deleted/` su unikaliu vardu. Jei projektas turi laukiančių ar vykdomų darbų, grąžinamas 409.
 
 Baigus versijos generavimą ar atkūrimą, Gotenberg sukuria `workspace/{projectSlug}/{version}/screenshot/preview.png`. `SCREENSHOT_GOTENBERG_URL` nustato Gotenberg adresą API procesui, o `SCREENSHOT_PREVIEW_URL_TEMPLATE` – puslapio URL šabloną (`%s` pakeičiamas projekto slug). Jei screenshot nepavyksta, darbas pažymimas `FAILED`.
+
+Gotenberg žurnalas rašomas į `gotenberg/logs/gotenberg.log` ir išlieka matomas per `docker logs rootdock-screenshot`. Katalogas turi būti rašomas konteinerio naudotojui (oficialaus atvaizdo UID/GID 1001).
