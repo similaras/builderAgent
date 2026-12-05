@@ -14,6 +14,9 @@ services:
       SCREENSHOT_PREVIEW_URL_TEMPLATE: ${SCREENSHOT_PREVIEW_URL_TEMPLATE:-http://%s.preview.localhost}
       TOKEN_DEFAULT_BALANCE: ${TOKEN_DEFAULT_BALANCE:-5000}
       TOKEN_JOB_COST: ${TOKEN_JOB_COST:-1000}
+      ORDER_API_BASE_URL: ${ORDER_API_BASE_URL:-http://host.docker.internal:8080}
+      ORDER_API_TOKEN: ${ORDER_API_TOKEN:-}
+      ORDER_POLL_INTERVAL: ${ORDER_POLL_INTERVAL:-3s}
       DB_URL: ${DB_URL_CONTAINER:-jdbc:postgresql://host.docker.internal:5432/builder?currentSchema=core}
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}

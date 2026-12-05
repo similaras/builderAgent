@@ -27,4 +27,5 @@ public class UserTokenBalanceDao {
     public Optional<UserTokenBalance> findByUserId(String userId) { return repository.findById(userId); }
     public int charge(String userId, long amount) { return repository.charge(userId, amount, Instant.now()); }
     public int deduct(String userId, long amount) { return repository.deduct(userId, amount, Instant.now()); }
+    public int add(String userId, long amount) { return repository.add(userId, amount, Instant.now()); }
 }
