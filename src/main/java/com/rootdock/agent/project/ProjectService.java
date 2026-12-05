@@ -2,6 +2,7 @@ package com.rootdock.agent.project;
 
 import com.rootdock.agent.common.exceptions.ValidationException;
 import com.rootdock.agent.version.VersionService;
+import com.rootdock.agent.version.VersionScreenshotService;
 import com.rootdock.agent.jobs.JobBuilderDao;
 import java.util.List;
 
@@ -15,11 +16,13 @@ public class ProjectService {
     private final ProjectDao projects;
     private final VersionService versions;
     private final JobBuilderDao jobs;
+    private final VersionScreenshotService screenshots;
 
-    public ProjectService(ProjectDao projects, VersionService versions, JobBuilderDao jobs) {
+    public ProjectService(ProjectDao projects, VersionService versions, JobBuilderDao jobs, VersionScreenshotService screenshots) {
         this.projects = projects;
         this.versions = versions;
         this.jobs = jobs;
+        this.screenshots = screenshots;
     }
 
     @Transactional
@@ -31,6 +34,8 @@ public class ProjectService {
             throw new ValidationException(HttpStatus.CONFLICT, "Project slug already in use", null, null);
         }
         var result = versions.initiate(projectSlug, cloneFrom);
+        versions.cleanupInitializedProjectOnRollback(projectSlug);
+        screenshots.capture(projectSlug, result.version());
         return new VersionService.InitiatedVersion(userId, result.cloneFrom(), result.version(), projectSlug, projectName);
     }
 

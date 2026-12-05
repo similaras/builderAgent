@@ -160,6 +160,32 @@ public class VersionService {
         }
     }
 
+    public void cleanupInitializedProjectOnRollback(String projectSlug) {
+        if (!ProjectSlug.isValid(projectSlug)) throw new ValidationException(HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) throw new IllegalStateException("Transaction required");
+        Path directory = properties.workspacePath().resolve(projectSlug);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override public void afterCompletion(int status) {
+                if (status == STATUS_COMMITTED) return;
+                try {
+                    if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) return;
+                    Files.walkFileTree(directory, new SimpleFileVisitor<>() {
+                        @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                            Files.delete(file); return FileVisitResult.CONTINUE;
+                        }
+                        @Override public FileVisitResult postVisitDirectory(Path dir, IOException error) throws IOException {
+                            if (error != null) throw error;
+                            Files.delete(dir); return FileVisitResult.CONTINUE;
+                        }
+                    });
+                } catch (IOException ex) {
+                    System.getLogger(VersionService.class.getName()).log(System.Logger.Level.ERROR,
+                            "Could not clean up initialized project workspace: " + directory, ex);
+                }
+            }
+        });
+    }
+
     public void stageWorkspaceDeletion(String projectSlug) {
         if (!ProjectSlug.isValid(projectSlug)) throw new ValidationException(HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
         if (!TransactionSynchronizationManager.isSynchronizationActive()) throw new IllegalStateException("Transaction required");
