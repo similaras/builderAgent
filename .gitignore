@@ -11,3 +11,4 @@ wrokspaces/
 /php/logs/
 /nginx/logs/
 /api/logs/
+/app/logs/
