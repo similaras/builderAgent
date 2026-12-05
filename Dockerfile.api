@@ -6,9 +6,7 @@ ARG APP_GID=1001
 ENV TZ=UTC
 ENV JAVA_TOOL_OPTIONS="-Duser.timezone=UTC"
 
-RUN apt-get update && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/* \
-    && groupadd -g "$APP_GID" appuser && useradd -m -u "$APP_UID" -g appuser appuser
+RUN groupadd -g "$APP_GID" appuser && useradd -m -u "$APP_UID" -g appuser appuser
 WORKDIR /app
 RUN mkdir -p /app/logs && chown appuser:appuser /app/logs
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
