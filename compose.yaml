@@ -10,7 +10,7 @@ services:
       SPRING_DOC_ENABLE: ${SPRING_DOC_ENABLE:-false}
       API_LOG_FILE: /app/logs/api-builder.log
       RUNNER_PROJECT_DIRECTORY: ${PWD}
-      SCREENSHOT_GOTENBERG_URL: ${SCREENSHOT_GOTENBERG_URL:-http://services:3000}
+      SCREENSHOT_GOTENBERG_URL: ${SCREENSHOT_GOTENBERG_URL:-http://screenshot-service:3000}
       SCREENSHOT_PREVIEW_URL_TEMPLATE: ${SCREENSHOT_PREVIEW_URL_TEMPLATE:-http://%s.preview.localhost}
       TOKEN_DEFAULT_BALANCE: ${TOKEN_DEFAULT_BALANCE:-5000}
       TOKEN_JOB_COST: ${TOKEN_JOB_COST:-1000}
@@ -70,6 +70,7 @@ services:
     depends_on:
       - api
       - preview-php
+      - screenshot-service
     ports:
       - "127.0.0.1:${PREVIEW_PORT:-9090}:80"
     volumes:
@@ -88,7 +89,7 @@ services:
       - ./workspace:/workspace:ro
       - ./php/logs:/var/log/preview-php
 
-  services:
+  screenshot-service:
       image: gotenberg/gotenberg:9-chromium
       container_name: rootdock-screenshot
       restart: unless-stopped
