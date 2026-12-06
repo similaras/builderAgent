@@ -17,15 +17,9 @@ Arba `mvn package` ir `java -jar target/rootdock-agent-1.0.0.jar`.
 
 ### Java API paleidimas konteineryje
 
-Kiekvienam agento konteineriui pagal nutylėjimą skiriama iki 0,5 CPU, 512 MB
-atminties ir 128 procesų / gijų. Atminties ir swap bendra riba yra 512 MB.
-Ribas galima keisti `.env` faile:
-
-```env
-AGENT_CPUS=0.5
-AGENT_MEMORY=512m
-AGENT_PIDS_LIMIT=128
-```
+Kiekvienam agento konteineriui skiriama iki 0,5 CPU, 512 MB atminties ir
+128 procesų / gijų. Atminties ir swap bendra riba yra 512 MB. Ribos
+nustatomos Compose faile.
 
 Tai yra vieno agento, o ne visų agentų bendra riba. Pakeistos reikšmės
 taikomos naujai paleidžiamiems konteineriams. Ribų taikymas priklauso nuo
@@ -69,7 +63,7 @@ serveryje iš atitinkamų Dockerfile:
 Produkcinis Nginx naudoja `nginx/nginx-prod.conf` ir HTTPS prievadą 443
 (`HTTPS_PORT` leidžia pakeisti išorinį prievadą). Prieš paleidžiant įdėk
 sertifikatų grandinę `nginx/certs/fullchain.pem` ir privatų raktą
-`nginx/certs/privkey.pem`, arba nustatyk `NGINX_TLS_CERT_DIR` į jų katalogą.
+`nginx/certs/privkey.pem`.
 Sertifikatas turi atitikti naudojamus domenus. Esama peržiūrų konfigūracija
 vis dar naudoja `*.preview.localhost`; produkcinis domenas turi būti suderintas
 su Nginx, PHP ir ekrano nuotraukų adresais.
@@ -212,7 +206,7 @@ Būseną tikrink su `GET /api/jobs/{id}`. Būsenos: `QUEUED`, `RUNNING`, `DONE`,
 `result` lauke arba klaidos pranešimas. Agentų atsakymai ribojami iki 1 MiB;
 viršijus šią ribą darbas pažymimas nepavykusiu.
 Tam pačiam projektui vienu metu vykdomas vienas darbas; skirtingų projektų darbai gali vykti lygiagrečiai. Vienu metu vykdomų darbų
-skaičius nustatomas `RUNNER_MAX_CONCURRENT_JOBS` (numatytoji reikšmė `3`),
+skaičius nustatomas Compose failo `RUNNER_MAX_CONCURRENT_JOBS` reikšme (`3`),
 eilės tikrinimo intervalas – `RUNNER_JOB_POLL_INTERVAL` (numatytoji `2s`).
 Periodinis `BuilderJob` patikrina eilę ir paleidžia darbus, kai yra laisvų vietų.
 Eilė yra PostgreSQL ir išlieka perkrovus API. Perkrovus API, nutrūkę `RUNNING`
