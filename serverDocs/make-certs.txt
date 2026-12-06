@@ -1,0 +1,42 @@
+sudo apt update
+sudo apt install -y certbot
+----------------
+sudo certbot certonly \
+  --manual \
+  --preferred-challenges dns \
+  --cert-name preview.rootdock.com \
+  -d "preview.rootdock.com" \
+  -d "*.preview.rootdock.com"
+
+-------------------
+  3. Pridėk DNS TXT įrašą
+  Certbot pateiks validacijos kodą, kurį reikės įrašyti rootdock.com DNS zonoje.
+  Parametras	Reikšmė
+  Type	TXT
+  Name	_acme-challenge.preview
+  Value	Certbot pateiktas kodas
+  TTL	60
+
+  Patikrink DNS propagaciją:
+  dig @1.1.1.1 TXT _acme-challenge.preview.rootdock.com +short
+  watch -n 5 'dig @1.1.1.1 TXT _acme-challenge.preview.rootdock.com +short'
+
+  watch -n 5 'for dns in 1.1.1.1 8.8.8.8 9.9.9.9; do
+    echo "=== $dns ==="
+    dig @$dns TXT _acme-challenge.preview.rootdock.com +short
+  done'
+
+  https://one.one.one.one/purge-cache
+  _acme-challenge.preview.rootdock.com
+
+  Certificate is saved at: /etc/letsencrypt/live/preview.rootdock.com/fullchain.pem
+  Key is saved at:         /etc/letsencrypt/live/preview.rootdock.com/privkey.pem
+
+-------------------
+
+Sertifikatas bus išsaugotas čia:
+/etc/letsencrypt/live/preview.rootdock.com/
+├── cert.pem
+├── chain.pem
+├── fullchain.pem
+└── privkey.pem
