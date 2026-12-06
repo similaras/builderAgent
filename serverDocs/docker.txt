@@ -1,0 +1,21 @@
+#Build
+docker build -t gesundis/gesundis:upload-1.0.0 .
+
+#Push
+docker push gesundis/gesundis:upload-1.0.1
+
+#change permissions
+sudo chown -R 1001:1001 ./app
+sudo chown -R 1001:1001 ./nginx
+sudo chown -R 1001:1001 ./upload
+
+docker login
+docker buildx create --use && docker buildx build --platform linux/amd64 -t gesundis/gesundis:eshop-1.0.52 --push .
+
+docker buildx create --use && docker buildx build --platform linux/amd64 --pull --no-cache -t gesundis/gesundis:eshop-1.0.52 --push .
+
+
+docker buildx create --use
+docker buildx build --platform linux/amd64 -t gesundis/gesundis:upload-1.0.9 --push .
+docker buildx build --platform linux/amd64 --pull --no-cache -t gesundis/gesundis:upload-1.0.9 --push .
+

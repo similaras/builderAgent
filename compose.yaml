@@ -1,6 +1,6 @@
 services:
   api:
-    container_name: rootdock-api
+rename    container_name: rootdock-builder-api
     build:
       context: .
       dockerfile: Dockerfile.api
@@ -65,7 +65,6 @@ services:
   preview-nginx:
     container_name: rootdock-preview-nginx
     image: nginx:1.30.8-alpine
-  #profiles: ["preview"]
     depends_on:
       - api
       - preview-php
@@ -80,7 +79,6 @@ services:
     build:
       context: ./php
       dockerfile: ../Dockerfile.php
-    #profiles: ["preview"]
     cpus: ${PREVIEW_CPUS:-0.5}
     mem_limit: ${PREVIEW_MEMORY:-256m}
     pids_limit: ${PREVIEW_PIDS_LIMIT:-128}
