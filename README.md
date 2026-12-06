@@ -60,6 +60,18 @@ teises Docker aplinkoje. Konteineryje duomenų bazė pasiekiama per
 `host.docker.internal:5432`; kitą adresą galima nustatyti per
 `DB_URL_CONTAINER` faile `.env`.
 
+Produkcijai naudok `compose-prod.yaml`. Jis paleidžia API iš jau sukurto
+`rootdock-builder-api:1.0.2` image ir nesukuria duomenų bazės konteinerio.
+Image turi būti prieinamas serveryje; išorinės duomenų bazės adresą ir
+prisijungimo duomenis nustatyk `.env` faile. PHP ir Codex image kuriami
+serveryje iš atitinkamų Dockerfile:
+
+```sh
+docker compose -f compose-prod.yaml --profile agent build codex
+docker compose -f compose-prod.yaml up -d
+docker compose -f compose-prod.yaml ps
+```
+
 ### PostgreSQL
 
 Aplikacija jungiasi prie jau veikiančio kito projekto PostgreSQL konteinerio
