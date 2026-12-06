@@ -1,6 +1,6 @@
 services:
   api:
-rename    container_name: rootdock-builder-api
+    container_name: rootdock-builder-api
     build:
       context: .
       dockerfile: Dockerfile.api
@@ -45,7 +45,9 @@ rename    container_name: rootdock-builder-api
 
   codex:
     profiles: ["agent"]
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile.codex
     working_dir: /workspace
     cpus: ${AGENT_CPUS:-0.5}
     mem_limit: ${AGENT_MEMORY:-512m}

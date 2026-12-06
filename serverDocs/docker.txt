@@ -9,6 +9,15 @@ sudo chown -R 1001:1001 ./app
 sudo chown -R 1001:1001 ./nginx
 sudo chown -R 1001:1001 ./upload
 
+----------------
+#create one builder
+docker buildx create --name release-builder --use
+
+#inicialize
+docker buildx inspect --bootstrap
+----------------
+
+
 docker login
 docker buildx create --use && docker buildx build --platform linux/amd64 -t gesundis/gesundis:eshop-1.0.52 --push .
 
@@ -18,4 +27,11 @@ docker buildx create --use && docker buildx build --platform linux/amd64 --pull 
 docker buildx create --use
 docker buildx build --platform linux/amd64 -t gesundis/gesundis:upload-1.0.9 --push .
 docker buildx build --platform linux/amd64 --pull --no-cache -t gesundis/gesundis:upload-1.0.9 --push .
+
+docker buildx create --use && docker buildx build --platform linux/amd64 -t gesundis/gesundis:builder-1.0.1 --push .
+
+
+docker buildx build --builder release-builder --platform linux/amd64  -f Dockerfile.api -t gesundis/rootdock-builder-api:1.0.2 --push .
+
+
 
