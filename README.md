@@ -66,6 +66,14 @@ Image turi būti prieinamas serveryje; išorinės duomenų bazės adresą ir
 prisijungimo duomenis nustatyk `.env` faile. PHP ir Codex image kuriami
 serveryje iš atitinkamų Dockerfile:
 
+Produkcinis Nginx naudoja `nginx/nginx-prod.conf` ir HTTPS prievadą 443
+(`HTTPS_PORT` leidžia pakeisti išorinį prievadą). Prieš paleidžiant įdėk
+sertifikatų grandinę `nginx/certs/fullchain.pem` ir privatų raktą
+`nginx/certs/privkey.pem`, arba nustatyk `NGINX_TLS_CERT_DIR` į jų katalogą.
+Sertifikatas turi atitikti naudojamus domenus. Esama peržiūrų konfigūracija
+vis dar naudoja `*.preview.localhost`; produkcinis domenas turi būti suderintas
+su Nginx, PHP ir ekrano nuotraukų adresais.
+
 ```sh
 docker compose -f compose-prod.yaml --profile agent build codex
 docker compose -f compose-prod.yaml up -d
