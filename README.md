@@ -148,8 +148,8 @@ pavyzdžiui, `ln -s v7 workspace/user1/latest`. Subdomene palaikomos mažosios
 raidės, skaičiai ir brūkšneliai. Jei naršyklė neranda `*.localhost`, patikrink su
 `curl --resolve user1.preview.localhost:9090:127.0.0.1 http://user1.preview.localhost:9090/`.
 
-API pasiekiamas per `http://localhost:9090/api/`, o Java aplikacija tiesiogiai
-per `http://localhost:8080/api/`. Peržiūros prievadą keičia `PREVIEW_PORT`.
+API pasiekiamas per `http://localhost:9090/api/v1/`, o Java aplikacija tiesiogiai
+per `http://localhost:8080/api/v1/`. Peržiūros prievadą keičia `PREVIEW_PORT`.
 
 Peržiūra skirta vietiniam testavimui: PHP procesas gali skaityti visą `workspace`,
 todėl joje nevykdyk nepatikimų projektų. Konteineriai apriboti tik skaitymu,
@@ -173,7 +173,7 @@ prieinamas per `AccountRequestScope`, o `userId` – per `UserRequestScope`.
 Pirmai versijai sukurti nukopijuok šabloną iš `workspace/projects/{cloneFrom}`:
 
 ```sh
-curl --fail-with-body http://localhost:8080/api/versions/initiate \
+curl --fail-with-body http://localhost:8080/api/v1/versions/initiate \
   -H "Authorization: Bearer $CUSTOMER_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"projectSlug":"mano-projektas","projectName":"Mano projektas","cloneFrom":"project1"}'
@@ -184,7 +184,7 @@ Sukuriamas `workspace/{projectSlug}/v1`, grąžinamas HTTP 201 su `userId`, `pro
 HTTP 404. Vartotojo vardas `projects` rezervuotas šablonų katalogui.
 
 ```sh
-curl --fail-with-body http://localhost:8080/api/versions/create \
+curl --fail-with-body http://localhost:8080/api/v1/versions/create \
   -H "Authorization: Bearer $CUSTOMER_TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"projectSlug":"mano-projektas","prompt":"Pakeisk puslapio dizainą į melsvą"}'
@@ -201,7 +201,7 @@ pateikiamas darbo būsenos adresas.
 }
 ```
 
-Būseną tikrink su `GET /api/jobs/{id}`. Būsenos: `QUEUED`, `RUNNING`, `DONE`,
+Būseną tikrink su `GET /api/v1/jobs/{id}`. Būsenos: `QUEUED`, `RUNNING`, `DONE`,
 `FAILED`; baigtame darbe pateikiama versija, katalogas ir agento atsakymas
 `result` lauke arba klaidos pranešimas. Agentų atsakymai ribojami iki 1 MiB;
 viršijus šią ribą darbas pažymimas nepavykusiu.
@@ -400,23 +400,23 @@ pažymėti kaip nesėkmingi ir turės būti pateikti iš naujo.
 
 `projectName` yra privalomas projekto pavadinimas (iki 255 simbolių). Esamiems projektams migracija pradiniu pavadinimu nustato jų `projectSlug`.
 
-Prisijungusio naudotojo projektus grąžina `GET /api/versions/projects` su JWT. Atsakymas yra sąrašas objektų su `projectSlug` ir `projectName`, surikiuotas pagal sukūrimo laiką nuo naujausių; jei projektų nėra, grąžinamas tuščias sąrašas.
+Prisijungusio naudotojo projektus grąžina `GET /api/v1/versions/projects` su JWT. Atsakymas yra sąrašas objektų su `projectSlug` ir `projectName`, surikiuotas pagal sukūrimo laiką nuo naujausių; jei projektų nėra, grąžinamas tuščias sąrašas.
 
-`GET /api/versions/history/mano-projektas` grąžina prisijungusiam naudotojui priklausančio projekto versijų katalogų pavadinimus mažėjančia numerio tvarka, pavyzdžiui `["v3","v2","v1"]`. Sąraše yra ir nepavykusių darbų palikti versijų katalogai.
+`GET /api/v1/versions/history/mano-projektas` grąžina prisijungusiam naudotojui priklausančio projekto versijų katalogų pavadinimus mažėjančia numerio tvarka, pavyzdžiui `["v3","v2","v1"]`. Sąraše yra ir nepavykusių darbų palikti versijų katalogai.
 
-`GET /api/jobs/history/{projectSlug}` grąžina prisijungusiam naudotojui priklausančio projekto darbus, pradedant naujausiu pagal `createdAt`. Jei darbų nėra, grąžinamas tuščias sąrašas.
+`GET /api/v1/jobs/history/{projectSlug}` grąžina prisijungusiam naudotojui priklausančio projekto darbus, pradedant naujausiu pagal `createdAt`. Jei darbų nėra, grąžinamas tuščias sąrašas.
 
 Prisijungusio naudotojo tokenų balansui (naudotojas nustatomas pagal JWT):
 
-- `POST /api/users/token-balance` sukuria balansą su 5000 tokenų.
-- `GET /api/users/token-balance` grąžina balansą.
-- `POST /api/users/token-balance/deduct` su JSON `{"amount":100}` atima teigiamą tokenų kiekį.
+- `POST /api/v1/users/token-balance` sukuria balansą su 5000 tokenų.
+- `GET /api/v1/users/token-balance` grąžina balansą.
+- `POST /api/v1/users/token-balance/deduct` su JSON `{"amount":100}` atima teigiamą tokenų kiekį.
 
 Pakartotinai sukurti balanso negalima (409). Nepakankamas balansas taip pat grąžina 409, o nerastas balansas – 404.
 
 Tokenų nustatymai: `TOKEN_DEFAULT_BALANCE` (numatytasis `5000`) ir `TOKEN_JOB_COST` (numatytasis `1000`). Keičiant pradinį balansą, jis taikomas tik naujai kuriamiems įrašams.
 
-`DELETE /api/versions/projects/{projectSlug}` pašalina prisijungusiam naudotojui priklausantį projektą, jo darbus, o workspace katalogą perkelia į `workspace/deleted/` su unikaliu vardu. Jei projektas turi laukiančių ar vykdomų darbų, grąžinamas 409.
+`DELETE /api/v1/versions/projects/{projectSlug}` pašalina prisijungusiam naudotojui priklausantį projektą, jo darbus, o workspace katalogą perkelia į `workspace/deleted/` su unikaliu vardu. Jei projektas turi laukiančių ar vykdomų darbų, grąžinamas 409.
 
 Baigus versijos generavimą ar atkūrimą, Gotenberg sukuria `workspace/{projectSlug}/{version}/screenshot/preview.png`. `SCREENSHOT_GOTENBERG_URL` nustato Gotenberg adresą API procesui, o `SCREENSHOT_PREVIEW_URL_TEMPLATE` – puslapio URL šabloną (`%s` pakeičiamas projekto slug). Jei screenshot nepavyksta, darbas pažymimas `FAILED`.
 

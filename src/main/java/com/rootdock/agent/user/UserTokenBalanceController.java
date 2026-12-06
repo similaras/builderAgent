@@ -10,7 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/users/token-balance")
+@RequestMapping("/api/v1/users/token-balance")
 public class UserTokenBalanceController {
     private final UserTokenBalanceService balances;
     private final UserRequestScope user;

@@ -20,11 +20,11 @@ class UserTokenBalanceControllerTest {
         when(orders.create(userId.toString(), "ORD-123", 5000L)).thenReturn(response);
         var mvc = MockMvcBuilders.standaloneSetup(new UserTokenBalanceController(mock(UserTokenBalanceService.class), user, orders))
                 .setControllerAdvice(new ApiErrors()).build();
-        mvc.perform(post("/api/users/token-balance/order/create").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/users/token-balance/order/create").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"orderNumber\":\"ORD-123\",\"tokens\":5000}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.userId").value(userId.toString()))
                 .andExpect(jsonPath("$.status").value("WAITING_PAYMENT"));
-        mvc.perform(post("/api/users/token-balance/order/create").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/users/token-balance/order/create").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"orderNumber\":\" \",\"tokens\":0}"))
                 .andExpect(status().isBadRequest());
         verify(orders).create(userId.toString(), "ORD-123", 5000L);
@@ -38,11 +38,11 @@ class UserTokenBalanceControllerTest {
         when(user.getUserId()).thenReturn(owner);
         when(service.create(owner.toString())).thenReturn(new UserTokenBalanceService.BalanceResponse(owner.toString(), 5000, null, null));
         var mvc = MockMvcBuilders.standaloneSetup(new UserTokenBalanceController(service, user, mock(UserTokenOrderService.class))).setControllerAdvice(new ApiErrors()).build();
-        mvc.perform(post("/api/users/token-balance")).andExpect(status().isCreated()).andExpect(jsonPath("$.balance").value(5000));
-        mvc.perform(get("/api/users/token-balance")).andExpect(status().isOk());
-        mvc.perform(post("/api/users/token-balance/deduct").contentType(MediaType.APPLICATION_JSON).content("{\"amount\":-1}"))
+        mvc.perform(post("/api/v1/users/token-balance")).andExpect(status().isCreated()).andExpect(jsonPath("$.balance").value(5000));
+        mvc.perform(get("/api/v1/users/token-balance")).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/users/token-balance/deduct").contentType(MediaType.APPLICATION_JSON).content("{\"amount\":-1}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(post("/api/users/token-balance/deduct").contentType(MediaType.APPLICATION_JSON).content("{\"amount\":20}"))
+        mvc.perform(post("/api/v1/users/token-balance/deduct").contentType(MediaType.APPLICATION_JSON).content("{\"amount\":20}"))
                 .andExpect(status().isOk());
         verify(service).deduct(owner.toString(), 20);
         verify(service).get(owner.toString());

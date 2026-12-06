@@ -27,7 +27,7 @@ class VersionControllerTest {
                 new ProjectService.ProjectSummary("my-site", "Mano svetainė")));
         var mvc = MockMvcBuilders.standaloneSetup(new VersionController(mock(JobBuilderService.class), mock(VersionService.class), user, projects, mock(UserTokenBalanceService.class)))
                 .setControllerAdvice(new ApiErrors()).build();
-        mvc.perform(get("/api/versions/projects").param("userId", UUID.randomUUID().toString()))
+        mvc.perform(get("/api/v1/versions/projects").param("userId", UUID.randomUUID().toString()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].projectSlug").value("my-site"))
                 .andExpect(jsonPath("$[0].projectName").value("Mano svetainė"));
@@ -41,7 +41,7 @@ class VersionControllerTest {
                 .thenReturn(new VersionService.InitiatedVersion(USER_ID.toString(), "project1", "v1", "1-site-2", "Name"));
         var mvc = MockMvcBuilders.standaloneSetup(new VersionController(mock(JobBuilderService.class), mock(VersionService.class), user, projects, mock(UserTokenBalanceService.class)))
                 .setControllerAdvice(new ApiErrors()).build();
-        mvc.perform(post("/api/versions/initiate").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/versions/initiate").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"projectSlug\":\"1-site-2\",\"projectName\":\"Name\",\"cloneFrom\":\"project1\"}"))
                 .andExpect(status().isCreated());
         verify(projects).initiate(USER_ID.toString(), "1-site-2", "Name", "project1");
@@ -54,10 +54,10 @@ class VersionControllerTest {
         var mvc = MockMvcBuilders.standaloneSetup(new VersionController(jobs, mock(VersionService.class), user, projects, mock(UserTokenBalanceService.class)))
                 .setControllerAdvice(new ApiErrors()).build();
         for (String slug : java.util.List.of("Site", "site_name", "-site", "site-", "a".repeat(64))) {
-            mvc.perform(post("/api/versions/initiate").contentType(MediaType.APPLICATION_JSON)
+            mvc.perform(post("/api/v1/versions/initiate").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"projectSlug\":\"" + slug + "\",\"projectName\":\"Name\",\"cloneFrom\":\"project1\"}"))
                     .andExpect(status().isBadRequest());
-            mvc.perform(post("/api/versions/create").contentType(MediaType.APPLICATION_JSON)
+            mvc.perform(post("/api/v1/versions/create").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"projectSlug\":\"" + slug + "\",\"prompt\":\"hello\"}"))
                     .andExpect(status().isBadRequest());
         }
@@ -73,11 +73,11 @@ class VersionControllerTest {
                 .when(projects).requireOwner(USER_ID.toString(), "other-site");
         var mvc = MockMvcBuilders.standaloneSetup(new VersionController(mock(JobBuilderService.class), versions, user, projects, mock(UserTokenBalanceService.class)))
                 .setControllerAdvice(new ApiErrors()).build();
-        mvc.perform(get("/api/versions/history/my-site"))
+        mvc.perform(get("/api/v1/versions/history/my-site"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0]").value("v10"));
-        mvc.perform(get("/api/versions/history/other-site"))
+        mvc.perform(get("/api/v1/versions/history/other-site"))
                 .andExpect(status().isNotFound());
-        mvc.perform(get("/api/versions/history/SITE1"))
+        mvc.perform(get("/api/v1/versions/history/SITE1"))
                 .andExpect(status().isBadRequest());
         verify(versions, never()).history("other-site");
         verify(projects).requireOwner(USER_ID.toString(), "my-site");
@@ -93,10 +93,10 @@ class VersionControllerTest {
                 .when(projects).requireOwner(USER_ID.toString(), "other-site");
         var mvc = MockMvcBuilders.standaloneSetup(new VersionController(jobs, mock(VersionService.class), user, projects, mock(UserTokenBalanceService.class)))
                 .setControllerAdvice(new ApiErrors()).build();
-        mvc.perform(get("/api/jobs/history/my-site"))
+        mvc.perform(get("/api/v1/jobs/history/my-site"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(job.id().toString()));
-        mvc.perform(get("/api/jobs/history/other-site")).andExpect(status().isNotFound());
-        mvc.perform(get("/api/jobs/history/BAD1")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/v1/jobs/history/other-site")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/jobs/history/BAD1")).andExpect(status().isBadRequest());
         verify(jobs, never()).history(eq("other-site"), anyString());
         verify(projects).requireOwner(USER_ID.toString(), "my-site");
     }
@@ -109,7 +109,7 @@ class VersionControllerTest {
         doThrow(new ValidationException("TOKEN_EXCEEDED", "Token balance exceeded")).when(balances).requirePositiveBalance(USER_ID.toString());
         var mvc = MockMvcBuilders.standaloneSetup(new VersionController(jobs, mock(VersionService.class), user, projects, balances))
                 .setControllerAdvice(new ApiErrors()).build();
-        mvc.perform(post("/api/versions/create").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/versions/create").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"projectSlug\":\"mysite\",\"prompt\":\"hello\"}"))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("TOKEN_EXCEEDED"));
         verifyNoInteractions(projects, jobs);
@@ -120,7 +120,7 @@ class VersionControllerTest {
         var projects = mock(ProjectService.class);
         var mvc = MockMvcBuilders.standaloneSetup(new VersionController(mock(JobBuilderService.class), mock(VersionService.class), user, projects, mock(UserTokenBalanceService.class)))
                 .setControllerAdvice(new ApiErrors()).build();
-        mvc.perform(delete("/api/versions/projects/my-site")).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/v1/versions/projects/my-site")).andExpect(status().isNoContent());
         verify(projects).delete(USER_ID.toString(), "my-site");
     }
     @Test void acceptsCopyWithEmptyPrompt() throws Exception {
@@ -131,7 +131,7 @@ class VersionControllerTest {
         when(jobs.submit(USER_ID.toString(), "mysite", "", "v1")).thenReturn(job);
         var mvc = MockMvcBuilders.standaloneSetup(new VersionController(jobs, mock(VersionService.class), user, mock(ProjectService.class), mock(UserTokenBalanceService.class)))
                 .setControllerAdvice(new ApiErrors()).build();
-        mvc.perform(post("/api/versions/create").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/versions/create").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"projectSlug\":\"mysite\",\"fromVersion\":\"v1\"}"))
                 .andExpect(status().isAccepted());
         verify(jobs).submit(USER_ID.toString(), "mysite", "", "v1");
@@ -145,17 +145,17 @@ class VersionControllerTest {
                 .thenReturn(new VersionService.InitiatedVersion("11111111-1111-4111-8111-111111111111", "project1", "v1", "mysite", "Mano svetainė"));
         var mvc = MockMvcBuilders.standaloneSetup(new VersionController(mock(JobBuilderService.class), versions, user, projects, mock(UserTokenBalanceService.class)))
                 .setControllerAdvice(new ApiErrors()).build();
-        mvc.perform(post("/api/versions/initiate").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/versions/initiate").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"projectSlug\":\"mysite\",\"projectName\":\"Mano svetainė\",\"cloneFrom\":\"project1\"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.version").value("v1"))
                 .andExpect(jsonPath("$.cloneFrom").value("project1"))
                 .andExpect(jsonPath("$.projectName").value("Mano svetainė"))
                 .andExpect(jsonPath("$.project").doesNotHaveJsonPath());
-        mvc.perform(post("/api/versions/initiate").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/versions/initiate").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"projectSlug\":\"mysite\",\"projectName\":\"Mano svetainė\",\"cloneFrom\":\"../project1\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
                 .andExpect(jsonPath("$.referenceId").isNotEmpty()).andExpect(jsonPath("$.messageArguments[0]").exists());
-        mvc.perform(post("/api/versions/initiate").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/versions/initiate").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"projectSlug\":\"mysite\",\"cloneFrom\":\"project1\"}"))
                 .andExpect(status().isBadRequest());
         verify(projects).initiate("11111111-1111-4111-8111-111111111111", "mysite", "Mano svetainė", "project1");
@@ -173,32 +173,32 @@ class VersionControllerTest {
         var projects = mock(ProjectService.class);
         var mvc = MockMvcBuilders.standaloneSetup(new VersionController(service, mock(VersionService.class), user, projects, mock(UserTokenBalanceService.class)))
                 .setControllerAdvice(new ApiErrors()).build();
-        mvc.perform(post("/api/versions/create").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/versions/create").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"projectSlug\":\"mysite\",\"prompt\":\"hello\"}"))
-                .andExpect(status().isAccepted()).andExpect(header().string("Location", "/api/jobs/" + id))
+                .andExpect(status().isAccepted()).andExpect(header().string("Location", "/api/v1/jobs/" + id))
                 .andExpect(jsonPath("$.status").value("QUEUED"))
                 .andExpect(jsonPath("$.startedAt").doesNotHaveJsonPath())
                 .andExpect(jsonPath("$.result").doesNotHaveJsonPath());
-        mvc.perform(get("/api/jobs/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.toString()));
+        mvc.perform(get("/api/v1/jobs/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.toString()));
         UUID otherUser = UUID.randomUUID();
         when(user.getUserId()).thenReturn(otherUser);
         when(service.get(id, otherUser.toString())).thenThrow(new ValidationException(org.springframework.http.HttpStatus.NOT_FOUND, "Job not found", null, null));
-        mvc.perform(get("/api/jobs/" + id)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/jobs/" + id)).andExpect(status().isNotFound());
         verify(service).get(id, otherUser.toString());
         when(user.getUserId()).thenReturn(USER_ID);
         doThrow(new ValidationException(org.springframework.http.HttpStatus.NOT_FOUND, "Project not found", null, null))
                 .when(projects).requireOwner(USER_ID.toString(), "other-site");
-        mvc.perform(post("/api/versions/create").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/versions/create").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"projectSlug\":\"other-site\",\"prompt\":\"hello\"}"))
                 .andExpect(status().isNotFound());
         verify(service, never()).submit(anyString(), eq("other-site"), anyString(), any());
-        mvc.perform(post("/api/versions/create").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/versions/create").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"projectSlug\":\"mysite\",\"prompt\":\" \"}"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(post("/api/versions/create").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/versions/create").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"projectSlug\":\"mysite\",\"prompt\":\"hello\",\"fromVersion\":\"v1\"}"))
                 .andExpect(status().isAccepted());
-        mvc.perform(post("/api/versions/create").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/v1/versions/create").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"projectSlug\":\"mysite\",\"prompt\":\"hello\",\"fromVersion\":\"../v1\"}"))
                 .andExpect(status().isBadRequest());
         verify(projects, times(2)).requireOwner(USER_ID.toString(), "mysite");

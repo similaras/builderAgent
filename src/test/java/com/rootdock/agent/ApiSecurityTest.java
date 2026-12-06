@@ -54,7 +54,7 @@ class ApiSecurityTest {
             context.refresh();
             var mvc = MockMvcBuilders.webAppContextSetup(context)
                     .addFilters(context.getBean(FilterChainProxy.class)).build();
-            String path = "/api/jobs/" + UUID.randomUUID();
+            String path = "/api/v1/jobs/" + UUID.randomUUID();
             mvc.perform(get(path)).andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
                     .andExpect(jsonPath("$.referenceId").isNotEmpty());
@@ -70,13 +70,15 @@ class ApiSecurityTest {
                     .claim("principalFamily", "CUSTOMER").claim("typ", "ACCESS")
                     .expiration(Date.from(Instant.now().plusSeconds(60)))
                     .signWith(Keys.hmacShaKeyFor(keyBytes), Jwts.SIG.HS256).compact();
-            mvc.perform(post("/api/versions/create").header("Authorization", "Bearer " + token)
+            mvc.perform(get("/api/jobs/" + UUID.randomUUID()).header("Authorization", "Bearer " + token))
+                    .andExpect(status().isForbidden());
+            mvc.perform(post("/api/v1/versions/create").header("Authorization", "Bearer " + token)
                     .contentType("application/json").content("{}"))
                     .andExpect(status().isBadRequest());
             
             when(context.getBean(ProjectService.class).initiate(userId.toString(), "mysite", "Mano svetainė", "project1"))
                     .thenReturn(new VersionService.InitiatedVersion(userId.toString(), "project1", "v1", "mysite", "Mano svetainė"));
-            mvc.perform(post("/api/versions/initiate").header("Authorization", "Bearer " + token)
+            mvc.perform(post("/api/v1/versions/initiate").header("Authorization", "Bearer " + token)
                     .contentType("application/json").content("{\"projectSlug\":\"mysite\",\"projectName\":\"Mano svetainė\",\"cloneFrom\":\"project1\"}"))
                     .andExpect(status().isCreated());
             UUID otherUserId = UUID.randomUUID();
@@ -85,7 +87,7 @@ class ApiSecurityTest {
                     .claim("principalFamily", "CUSTOMER").claim("typ", "ACCESS")
                     .expiration(Date.from(Instant.now().plusSeconds(60)))
                     .signWith(Keys.hmacShaKeyFor(keyBytes), Jwts.SIG.HS256).compact();
-            mvc.perform(post("/api/versions/initiate").header("Authorization", "Bearer " + otherToken)
+            mvc.perform(post("/api/v1/versions/initiate").header("Authorization", "Bearer " + otherToken)
                     .contentType("application/json").content("{\"projectSlug\":\"mysite\",\"userId\":\"" + userId + "\",\"projectName\":\"Mano svetainė\",\"cloneFrom\":\"project1\"}"))
                     .andExpect(status().isCreated());
             verify(context.getBean(ProjectService.class)).initiate(otherUserId.toString(), "mysite", "Mano svetainė", "project1");

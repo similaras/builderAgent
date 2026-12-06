@@ -59,7 +59,7 @@ class CustomerJwtVerifierTest {
     }
 
     @Test void filterSetsVerifiedPrincipalAndRequestClaims() throws Exception {
-        var request = new MockHttpServletRequest("GET", "/api/jobs/123");
+        var request = new MockHttpServletRequest("GET", "/api/v1/jobs/123");
         request.addHeader("Authorization", "Bearer " + token("c1", "CUSTOMER", "ACCESS", Instant.now().plusSeconds(60), key));
         try {
             new CustomerJwtFilter(verifier).doFilter(request, new MockHttpServletResponse(), new MockFilterChain());
@@ -72,7 +72,7 @@ class CustomerJwtVerifierTest {
     }
 
     @Test void invalidTokenDoesNotAuthenticate() throws Exception {
-        var request = new MockHttpServletRequest("GET", "/api/jobs/123");
+        var request = new MockHttpServletRequest("GET", "/api/v1/jobs/123");
         request.addHeader("Authorization", "Bearer invalid");
         try {
             new CustomerJwtFilter(verifier).doFilter(request, new MockHttpServletResponse(), new MockFilterChain());

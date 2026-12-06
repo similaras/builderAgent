@@ -36,23 +36,23 @@ public class VersionController {
         this.balances = balances;
     }
 
-    @PostMapping("/api/versions/initiate")
+    @PostMapping("/api/v1/versions/initiate")
     public ResponseEntity<VersionService.InitiatedVersion> initiate(@Valid @RequestBody InitiateRequest request) {
         String userId = userRequestScope.getUserId().toString();
         return ResponseEntity.status(201).body(projects.initiate(userId, request.projectSlug(), request.projectName(), request.cloneFrom()));
     }
 
-    @PostMapping("/api/versions/create")
+    @PostMapping("/api/v1/versions/create")
     public ResponseEntity<AcceptedJob> create(@Valid @RequestBody Request request) {
         String userId = userRequestScope.getUserId().toString();
         balances.requirePositiveBalance(userId);
         projects.requireOwner(userId, request.projectSlug());
         var job = jobs.submit(userId, request.projectSlug(), request.prompt() == null ? "" : request.prompt(), request.fromVersion());
         var response = new AcceptedJob(job.id(), job.userId(), job.projectSlug(), job.status(), job.createdAt());
-        return ResponseEntity.accepted().location(URI.create("/api/jobs/" + job.id())).body(response);
+        return ResponseEntity.accepted().location(URI.create("/api/v1/jobs/" + job.id())).body(response);
     }
 
-    @GetMapping("/api/versions/history/{projectSlug}")
+    @GetMapping("/api/v1/versions/history/{projectSlug}")
     public List<String> getHistory(@PathVariable String projectSlug) {
         if (!ProjectSlug.isValid(projectSlug)) {
             throw new ValidationException(org.springframework.http.HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
@@ -61,18 +61,18 @@ public class VersionController {
         return versions.history(projectSlug);
     }
 
-    @DeleteMapping("/api/versions/projects/{projectSlug}")
+    @DeleteMapping("/api/v1/versions/projects/{projectSlug}")
     @ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
     public void deleteProject(@PathVariable String projectSlug) {
         projects.delete(userRequestScope.getUserId().toString(), projectSlug);
     }
 
-    @GetMapping("/api/versions/projects")
+    @GetMapping("/api/v1/versions/projects")
     public List<ProjectService.ProjectSummary> getProjects() {
         return projects.findByUserId(userRequestScope.getUserId().toString());
     }
 
-    @GetMapping("/api/jobs/history/{projectSlug}")
+    @GetMapping("/api/v1/jobs/history/{projectSlug}")
     public List<JobBuilderService.Job> getJobHistory(@PathVariable String projectSlug) {
         if (!ProjectSlug.isValid(projectSlug)) {
             throw new ValidationException(org.springframework.http.HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
@@ -82,7 +82,7 @@ public class VersionController {
         return jobs.history(projectSlug, userId);
     }
 
-    @GetMapping("/api/jobs/{id}")
+    @GetMapping("/api/v1/jobs/{id}")
     public JobBuilderService.Job get(@PathVariable UUID id) {
         return jobs.get(id, userRequestScope.getUserId().toString());
     }

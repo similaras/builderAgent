@@ -35,7 +35,7 @@ public class CustomerJwtFilter extends OncePerRequestFilter {
                     SecurityContextHolder.clearContext();
                     log.warn("Customer JWT authentication failed: {}", failureReason(exception));
                 }
-            } else if (request.getRequestURI().startsWith("/api/")) {
+            } else if (request.getRequestURI().startsWith("/api/v1/")) {
                 log.warn("Customer JWT authentication failed: {}",
                         header == null ? "Authorization header missing" : "expected Bearer authorization scheme");
             }

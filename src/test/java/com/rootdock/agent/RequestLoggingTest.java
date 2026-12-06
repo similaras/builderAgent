@@ -22,7 +22,7 @@ class RequestLoggingTest {
         var userId = UUID.randomUUID();
         var verifier = mock(CustomerJwtVerifier.class);
         when(verifier.verify("valid")).thenReturn(new CustomerPrincipal(userId, UUID.randomUUID(), List.of()));
-        var request = new MockHttpServletRequest("GET", "/api/test");
+        var request = new MockHttpServletRequest("GET", "/api/v1/test");
         request.addHeader("Authorization", "Bearer valid");
         var response = new MockHttpServletResponse();
         try {
