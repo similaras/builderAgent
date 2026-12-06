@@ -1,7 +1,7 @@
 services:
   api:
     container_name: rootdock-builder-api
-    image: rootdock-builder-api:1.0.2
+    image: gesundis/gesundis:rootdock-builder-1.0.1
     restart: unless-stopped
     working_dir: ${PWD}
     environment:
