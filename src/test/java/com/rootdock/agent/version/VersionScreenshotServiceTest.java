@@ -42,6 +42,11 @@ class VersionScreenshotServiceTest {
         var screenshot = new VersionScreenshotService(properties, "http://gotenberg:3000", "http://%s.preview.localhost", client);
         screenshot.capture("my-site", "v2");
         assertArrayEquals(png, Files.readAllBytes(temp.resolve("workspace/my-site/v2/screenshot/preview.png")));
+        Path screenshotFile = temp.resolve("workspace/my-site/v2/screenshot/preview.png");
+        if (screenshotFile.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+            assertTrue(Files.getPosixFilePermissions(screenshotFile).contains(java.nio.file.attribute.PosixFilePermission.OTHERS_READ));
+            assertTrue(Files.getPosixFilePermissions(screenshotFile.getParent()).contains(java.nio.file.attribute.PosixFilePermission.OTHERS_EXECUTE));
+        }
         var request = ArgumentCaptor.forClass(HttpRequest.class);
         verify(client).send(request.capture(), any(HttpResponse.BodyHandler.class));
         assertEquals("http://gotenberg:3000/forms/chromium/screenshot/url", request.getValue().uri().toString());

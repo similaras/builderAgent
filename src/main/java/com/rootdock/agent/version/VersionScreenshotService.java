@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Duration;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -74,8 +75,11 @@ public class VersionScreenshotService {
                 throw new IOException("Gotenberg returned an invalid or oversized PNG");
             Files.createDirectories(screenshotDir);
             if (!Files.isDirectory(screenshotDir, LinkOption.NOFOLLOW_LINKS)) throw new IOException("Invalid screenshot directory");
+            boolean posix = screenshotDir.getFileSystem().supportedFileAttributeViews().contains("posix");
+            if (posix) Files.setPosixFilePermissions(screenshotDir, PosixFilePermissions.fromString("rwxr-xr-x"));
             temporary = Files.createTempFile(screenshotDir, ".preview-", ".tmp");
             Files.write(temporary, image);
+            if (posix) Files.setPosixFilePermissions(temporary, PosixFilePermissions.fromString("rw-r--r--"));
             Files.move(temporary, screenshotDir.resolve("preview.png"), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException | InterruptedException ex) {
             if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
