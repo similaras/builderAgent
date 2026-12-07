@@ -144,6 +144,12 @@ class VersionServiceTest {
         Files.writeString(project.resolve("nested/index.php"), "template");
         var result = service.initiate("userb", "project1");
         assertEquals("v1", result.version());
+        Path version = temporary.resolve("workspace/userb/v1");
+        if (version.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+            var permissions = Files.getPosixFilePermissions(version);
+            assertTrue(permissions.contains(java.nio.file.attribute.PosixFilePermission.OTHERS_READ));
+            assertTrue(permissions.contains(java.nio.file.attribute.PosixFilePermission.OTHERS_EXECUTE));
+        }
         assertEquals(Path.of("v1"), Files.readSymbolicLink(temporary.resolve("workspace/userb/latest")));
         assertEquals("template", Files.readString(temporary.resolve("workspace/userb/v1/nested/index.php")));
         assertEquals(HttpStatus.CONFLICT, assertThrows(ValidationException.class,

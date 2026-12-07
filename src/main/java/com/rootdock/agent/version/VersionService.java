@@ -6,6 +6,7 @@ import com.rootdock.agent.project.ProjectSlug;
 import java.io.IOException;
 import java.nio.file.*;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Comparator;
 import java.util.List;
 import java.math.BigInteger;
@@ -48,6 +49,9 @@ public class VersionService {
             createdProject = projectDirectory;
             staging = Files.createTempDirectory(projectDirectory, ".init-");
             copyProject(source, staging);
+            if (staging.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+                Files.setPosixFilePermissions(staging, PosixFilePermissions.fromString("rwxr-xr-x"));
+            }
             Files.move(staging, projectDirectory.resolve("v1"));
             staging = null;
             updateLatest(projectDirectory, "v1");

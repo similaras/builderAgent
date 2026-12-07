@@ -1,0 +1,16 @@
+compose -f docker-compose.yaml exec -u appuser api \
+  sh -c 'ls -ld "$RUNNER_PROJECT_DIRECTORY/workspace/projects" "$RUNNER_PROJECT_DIRECTORY/workspace/projects/project1"'
+
+docker compose -f docker-compose.yaml exec api id appuser
+
+ar veikia naujas kelias
+----------
+docker compose -f docker-compose.yaml exec -u appuser api \
+  ls -ld /srv/rootdock/workspace/projects/project1
+
+ar naujas kelais nsutatytas
+-----------
+docker compose -f docker-compose.yaml exec api \
+    printenv RUNNER_WORKSPACE_DIRECTORY
+
+rootdock-builder-api    | 2026-12-07 21:10:47 INFO  [userId=fb90c685-538a-4248-b13f-c4ef6c33e46c|refId=0a6aa09f-ae4e-4bcf-9099-63efee502ef8] com.rootdock.agent.conf.ApiErrors - Validation failed [POST] /api/v1/versions/initiate code=BAD_GATEWAY referenceId=0a6aa09f-ae4e-4bcf-9099-63efee502ef8
