@@ -65,6 +65,7 @@ services:
 
   preview-nginx:
     container_name: rootdock-preview-nginx
+    restart: unless-stopped
     image: nginx:1.30.8-alpine
     depends_on:
       - api
@@ -80,6 +81,7 @@ services:
 
   preview-php:
     container_name: rootdock-preview-php
+    restart: unless-stopped
     build:
       context: ./php
       dockerfile: ../Dockerfile.php
