@@ -17,7 +17,10 @@ docker buildx create --name release-builder --use
 docker buildx inspect --bootstrap
 ----------------
 
-docker buildx build --builder release-builder --platform linux/amd64 -f Dockerfile.api -t gesundis/gesundis:rootdock-builder-1.0.2 --push .
+docker buildx build --builder release-builder --platform linux/amd64 -f Dockerfile.api -t gesundis/gesundis:rootdock-builder-1.0.4 --push .
+
+docker buildx build --builder release-builder --platform linux/amd64 -f Dockerfile.codex -t gesundis/gesundis:rootdock-codex-1.0.0 --push .
+
 
 
 docker login

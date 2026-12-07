@@ -3,14 +3,18 @@ services:
     container_name: rootdock-builder-api
     image: gesundis/gesundis:rootdock-builder-1.0.1
     restart: unless-stopped
-    working_dir: ${PWD}
+    working_dir: /app
     environment:
       SERVER_ADDRESS: 0.0.0.0
-      COMPOSE_FILE: compose-prod.yaml
+      COMPOSE_FILE: /app/config/compose-codex.yaml
       SPRING_DOC_ENABLE: ${SPRING_DOC_ENABLE:-false}
       API_LOG_FILE: /app/logs/api-builder.log
-      RUNNER_PROJECT_DIRECTORY: ${PWD}
+      RUNNER_PROJECT_DIRECTORY: /app
+      RUNNER_INSTRUCTIONS_FILE: /app/config/agent-instructions.md
+      RUNNER_COMPOSE_DIRECTORY: /app/config
+      RUNNER_WORKSPACE_DIRECTORY: /srv/rootdock/workspace
       RUNNER_MAX_CONCURRENT_JOBS: "3"
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       SCREENSHOT_GOTENBERG_URL: ${SCREENSHOT_GOTENBERG_URL:-http://screenshot-service:3000}
       SCREENSHOT_PREVIEW_URL_TEMPLATE: ${SCREENSHOT_PREVIEW_URL_TEMPLATE:-http://%s.preview.localhost}
       TOKEN_DEFAULT_BALANCE: ${TOKEN_DEFAULT_BALANCE:-5000}
@@ -35,7 +39,9 @@ services:
       start_period: 60s
     volumes:
       - ./app/logs:/app/logs
-      - ${PWD}:${PWD}
+      - /srv/rootdock/agent-instructions.md:/app/config/agent-instructions.md:ro
+      - ./compose-codex.yaml:/app/config/compose-codex.yaml:ro
+      - /srv/rootdock/workspace:/srv/rootdock/workspace
       - /var/run/docker.sock:/var/run/docker.sock
     group_add:
       - "${DOCKER_GID:-0}"
@@ -44,6 +50,7 @@ services:
 
   codex:
     profiles: ["agent"]
+    image: rootdock-codex:1.0.0
     build:
       context: .
       dockerfile: Dockerfile.codex
@@ -89,7 +96,7 @@ services:
     mem_limit: 256m
     pids_limit: 128
     volumes:
-      - ./workspace:/workspace:ro
+      - /srv/rootdock/workspace:/workspace:ro
       - ./php/logs:/var/log/preview-php
 
   screenshot-service:

@@ -1,0 +1,15 @@
+services:
+  codex:
+    image: gesundis/gesundis:rootdock-codex-1.0.0
+    working_dir: /workspace
+    cpus: 0.5
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 128
+    volumes:
+      - ${WORKSPACE_PATH:?WORKSPACE_PATH is required}:/workspace
+    environment:
+      CODEX_API_KEY: ${OPENAI_API_KEY:-}
+    tty: false
+    stdin_open: false
+    privileged: false

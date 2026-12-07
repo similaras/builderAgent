@@ -9,6 +9,8 @@ import java.nio.file.Files;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,8 +19,20 @@ import org.slf4j.LoggerFactory;
 public class CodexRunner {
     private static final Logger log = LoggerFactory.getLogger(CodexRunner.class);
     private final RunnerProperties properties;
+    private final String instructionsFile;
+    private final String composeDirectory;
 
-    public CodexRunner(RunnerProperties properties) { this.properties = properties; }
+    public CodexRunner(RunnerProperties properties) { this(properties, "", ""); }
+
+    public CodexRunner(RunnerProperties properties, String instructionsFile) { this(properties, instructionsFile, ""); }
+
+    @Autowired
+    public CodexRunner(RunnerProperties properties, @Value("${runner.instructions-file:}") String instructionsFile,
+                       @Value("${runner.compose-directory:}") String composeDirectory) {
+        this.properties = properties;
+        this.instructionsFile = instructionsFile;
+        this.composeDirectory = composeDirectory;
+    }
 
     public String run(Path workspace, String prompt) {
         return run(workspace, prompt, null);
@@ -36,7 +50,7 @@ public class CodexRunner {
             if (containerName != null) command.addAll(java.util.List.of("--name", containerName));
             command.addAll(java.util.List.of("codex", combinedPrompt));
             ProcessBuilder builder = new ProcessBuilder(command);
-            builder.directory(properties.projectPath().toFile());
+            builder.directory((composeDirectory.isBlank() ? properties.projectPath() : Path.of(composeDirectory)).toFile());
             builder.environment().put("WORKSPACE_PATH", workspace.toString());
             // Codex writes its final response to stdout; progress remains in stderr.
             builder.redirectOutput(outputFile.toFile());
@@ -97,7 +111,9 @@ public class CodexRunner {
     }
 
     private String loadInstructions() {
-        Path instructionsPath = properties.projectPath().resolve("agent-instructions.md");
+        Path instructionsPath = instructionsFile.isBlank()
+                ? properties.projectPath().resolve("agent-instructions.md")
+                : Path.of(instructionsFile);
         try {
             if (Files.size(instructionsPath) > 32 * 1024) {
                 throw new ValidationException(HttpStatus.INTERNAL_SERVER_ERROR, "Agent instructions exceed 32 KiB", null, null);

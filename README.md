@@ -74,6 +74,13 @@ docker compose -f compose-prod.yaml up -d
 docker compose -f compose-prod.yaml ps
 ```
 
+Produkcinis API naudoja `/srv/rootdock/workspace` ir skaito instrukcijas iš
+`/srv/rootdock/agent-instructions.md`. Sukurk šiuos kelius prieš paleisdamas
+Compose; API naudotojui UID 1001 reikia skaityti instrukcijas ir rašyti į
+`workspace`, o PHP turi turėti skaitymo prieigą prie projekto failų.
+`compose-codex.yaml` prijungiamas į API konteinerį ir naudojamas tik laikiniems
+Codex konteineriams. `OPENAI_API_KEY` nustatomas `.env` faile.
+
 ### PostgreSQL
 
 Aplikacija jungiasi prie jau veikiančio kito projekto PostgreSQL konteinerio

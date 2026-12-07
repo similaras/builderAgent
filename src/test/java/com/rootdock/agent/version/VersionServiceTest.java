@@ -21,6 +21,31 @@ class VersionServiceTest {
         return new VersionService(properties, new CodexRunner(properties));
     }
 
+    @Test void readsInstructionsFromConfiguredPath() throws Exception {
+        Path instructions = temporary.resolve("separate-instructions.md");
+        Files.writeString(instructions, "Separate instructions");
+        Path executable = temporary.resolve("fake-docker");
+        Files.writeString(executable, "#!/bin/sh\nprintf '%s' \"$6\"\n");
+        assertTrue(executable.toFile().setExecutable(true));
+        var properties = new RunnerProperties(temporary.toString(), "workspace", executable.toString(), Duration.ofSeconds(2));
+        Path workspace = Files.createDirectory(temporary.resolve("work"));
+        var output = new CodexRunner(properties, instructions.toString()).run(workspace, "hello");
+        assertTrue(output.contains("Separate instructions"));
+    }
+
+    @Test void runsComposeFromConfiguredDirectory() throws Exception {
+        Path instructions = temporary.resolve("instructions.md");
+        Files.writeString(instructions, "Rules");
+        Path executable = temporary.resolve("fake-docker");
+        Files.writeString(executable, "#!/bin/sh\npwd\n");
+        assertTrue(executable.toFile().setExecutable(true));
+        Path composeDirectory = Files.createDirectory(temporary.resolve("compose"));
+        Path workspace = Files.createDirectory(temporary.resolve("work"));
+        var properties = new RunnerProperties(temporary.resolve("unreachable-project").toString(), "workspace", executable.toString(), Duration.ofSeconds(2));
+        var runner = new CodexRunner(properties, instructions.toString(), composeDirectory.toString());
+        assertEquals(composeDirectory.toRealPath(), Path.of(runner.run(workspace, "hello").strip()).toRealPath());
+    }
+
     @Test void savesCodexProgressSeparatelyFromResult() throws Exception {
         var logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(CodexRunner.class);
         var previousLevel = logger.getLevel();
