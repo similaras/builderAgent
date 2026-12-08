@@ -53,6 +53,23 @@ class VersionScreenshotServiceTest {
         assertTrue(request.getValue().headers().firstValue("Content-Type").orElseThrow().startsWith("multipart/form-data; boundary="));
         assertThrows(ValidationException.class, () -> screenshot.capture("../unsafe", "v2"));
         when(response.statusCode()).thenReturn(500);
-        assertThrows(ValidationException.class, () -> screenshot.capture("my-site", "v2"));
+        var logger = (ch.qos.logback.classic.Logger) org.slf4j.LoggerFactory.getLogger(VersionScreenshotService.class);
+        var appender = new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+        boolean previousAdditivity = logger.isAdditive();
+        var previousLevel = logger.getLevel();
+        appender.start();
+        logger.addAppender(appender);
+        logger.setAdditive(false);
+        logger.setLevel(ch.qos.logback.classic.Level.WARN);
+        try {
+            assertThrows(ValidationException.class, () -> screenshot.capture("my-site", "v2"));
+            assertTrue(appender.list.stream().anyMatch(event -> event.getThrowableProxy() != null
+                    && event.getThrowableProxy().getMessage().contains("Gotenberg HTTP 500")));
+        } finally {
+            logger.detachAppender(appender);
+            logger.setAdditive(previousAdditivity);
+            logger.setLevel(previousLevel);
+            appender.stop();
+        }
     }
 }
