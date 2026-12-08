@@ -1,9 +1,9 @@
 services:
   api:
     container_name: rootdock-builder-api
-    image: gesundis/gesundis:rootdock-builder-1.0.1
+    image: gesundis/gesundis:rootdock-builder-1.0.4
     restart: unless-stopped
-    working_dir: /app
+    working_dir: ${PWD}
     environment:
       SERVER_ADDRESS: 0.0.0.0
       COMPOSE_FILE: /app/config/compose-codex.yaml
@@ -16,13 +16,13 @@ services:
       RUNNER_MAX_CONCURRENT_JOBS: "3"
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       SCREENSHOT_GOTENBERG_URL: ${SCREENSHOT_GOTENBERG_URL:-http://screenshot-service:3000}
-      SCREENSHOT_PREVIEW_URL_TEMPLATE: ${SCREENSHOT_PREVIEW_URL_TEMPLATE:-http://%s.preview.localhost}
+      SCREENSHOT_PREVIEW_URL_TEMPLATE: ${SCREENSHOT_PREVIEW_URL_TEMPLATE:-https://%s.preview.rootdock.com}
       TOKEN_DEFAULT_BALANCE: ${TOKEN_DEFAULT_BALANCE:-5000}
       TOKEN_JOB_COST: ${TOKEN_JOB_COST:-1000}
-      ORDER_API_BASE_URL: ${ORDER_API_BASE_URL:-http://host.docker.internal:8080}
+      ORDER_API_BASE_URL: ${ORDER_API_BASE_URL:-https://gateway.rootdock.com}
       ORDER_API_TOKEN: ${ORDER_API_TOKEN:-}
       ORDER_POLL_INTERVAL: ${ORDER_POLL_INTERVAL:-3s}
-      DB_URL: ${DB_URL_CONTAINER:-jdbc:postgresql://host.docker.internal:5432/builder?currentSchema=core}
+      DB_URL: jdbc:postgresql://atlas.rootdock.com:5432/builder?currentSchema=core&ssl=true&sslmode=verify-full&&sslrootcert=/app/cert/root.crt
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
       LIQUIBASE_DB_USERNAME: ${LIQUIBASE_DB_USERNAME}
@@ -30,7 +30,7 @@ services:
       SECURITY_JWT_CUSTOMER_ACCESS_CURRENT_KID: ${SECURITY_JWT_CUSTOMER_ACCESS_CURRENT_KID:-c1}
       SECURITY_JWT_CUSTOMER_ACCESS_KEYS_c1: ${SECURITY_JWT_CUSTOMER_ACCESS_KEYS_c1:-${SECURITY_JWT_CUSTOMER_ACCESS_KEYS_C1:-}}
     ports:
-      - "${API_PORT:-8080}:8080"
+      - "8080"
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health/readiness || exit 1"]
       interval: 30s
@@ -39,36 +39,37 @@ services:
       start_period: 60s
     volumes:
       - ./app/logs:/app/logs
+      - ./app/cert/root.crt:/app/cert/root.crt:ro
+      - ${PWD}:${PWD}
+      - /var/run/docker.sock:/var/run/docker.sock
       - /srv/rootdock/agent-instructions.md:/app/config/agent-instructions.md:ro
       - ./compose-codex.yaml:/app/config/compose-codex.yaml:ro
       - /srv/rootdock/workspace:/srv/rootdock/workspace
-      - /var/run/docker.sock:/var/run/docker.sock
     group_add:
       - "${DOCKER_GID:-0}"
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
-  codex:
-    profiles: ["agent"]
-    image: rootdock-codex:1.0.0
-    build:
-      context: .
-      dockerfile: Dockerfile.codex
-    working_dir: /workspace
-    cpus: 0.5
-    mem_limit: 512m
-    memswap_limit: 512m
-    pids_limit: 128
+#  codex:
+#    profiles: ["agent"]
+#    build:
+#      context: .
+#      dockerfile: Dockerfile.codex
+#    working_dir: /workspace
+#    cpus: 0.5
+#    mem_limit: 512m
+#    memswap_limit: 512m
+#    pids_limit: 128
 
-    volumes:
-      - ${WORKSPACE_PATH:-./workspace}:/workspace
+#    volumes:
+#      - ${WORKSPACE_PATH:-./workspace}:/workspace
 
-    environment:
-      CODEX_API_KEY: ${OPENAI_API_KEY}
+#    environment:
+#      CODEX_API_KEY: ${OPENAI_API_KEY}
 
-    tty: false
-    stdin_open: false
-    privileged: false
+#    tty: false
+#    stdin_open: false
+#    privileged: false
 
   preview-nginx:
     container_name: rootdock-preview-nginx
@@ -79,8 +80,8 @@ services:
       - preview-php
       - screenshot-service
     ports:
-      - "${PREVIEW_PORT:-80}:80"
-      - "${HTTPS_PORT:-443}:443"
+      - "80:80"
+      - "443:443"
     volumes:
       - ./nginx/nginx-prod.conf:/etc/nginx/conf.d/default.conf:ro
       - ./nginx/certs:/etc/nginx/certs:ro
@@ -100,40 +101,40 @@ services:
       - ./php/logs:/var/log/preview-php
 
   screenshot-service:
-      image: gotenberg/gotenberg:9-chromium
-      container_name: rootdock-screenshot
-      restart: unless-stopped
-      entrypoint: ["/usr/bin/tini", "--", "/bin/bash", "-c"]
-      command:
-        - |
-          if [ ! -w /var/log/gotenberg ]; then
-            echo "Gotenberg log directory is not writable by the container user" >&2
-            exit 1
-          fi
-          exec > >(tee -a /var/log/gotenberg/gotenberg.log) 2>&1
-          exec gotenberg
-      volumes:
-        - ./gotenberg/logs:/var/log/gotenberg
+    image: gotenberg/gotenberg:9-chromium
+    container_name: rootdock-screenshot
+    restart: unless-stopped
+    entrypoint: ["/usr/bin/tini", "--", "/bin/bash", "-c"]
+    command:
+      - |
+        if [ ! -w /var/log/gotenberg ]; then
+          echo "Gotenberg log directory is not writable by the container user" >&2
+          exit 1
+        fi
+        exec > >(tee -a /var/log/gotenberg/gotenberg.log) 2>&1
+        exec gotenberg
+    volumes:
+      - ./gotenberg/logs:/var/log/gotenberg
 
-      ports:
-        - "127.0.0.1:3005:3000"
+    ports:
+      - "127.0.0.1:3005:3000"
 
-      environment:
-        API_TIMEOUT: "30s"
-        API_DISABLE_DOWNLOAD_FROM: "true"
+    environment:
+      API_TIMEOUT: "30s"
+      API_DISABLE_DOWNLOAD_FROM: "true"
 
-        CHROMIUM_MAX_CONCURRENCY: "2"
-        CHROMIUM_MAX_QUEUE_SIZE: "10"
-        CHROMIUM_DENY_PRIVATE_IPS: "false"
-        CHROMIUM_HOST_RESOLVER_RULES: "MAP *.preview.localhost preview-nginx"
+      CHROMIUM_MAX_CONCURRENCY: "2"
+      CHROMIUM_MAX_QUEUE_SIZE: "10"
+      CHROMIUM_DENY_PRIVATE_IPS: "false"
+      CHROMIUM_HOST_RESOLVER_RULES: "MAP *.preview.rootdock.com preview-nginx"
 
-        WEBHOOK_DISABLE: "true"
-        PDF_DISABLE_ROUTES: "true"
-        PDF_DISABLE_STAGES: "true"
+      WEBHOOK_DISABLE: "true"
+      PDF_DISABLE_ROUTES: "true"
+      PDF_DISABLE_STAGES: "true"
 
-      mem_limit: 512mb
-      cpus: 0.5
-      shm_size: 512m
+    mem_limit: 512mb
+    cpus: 0.5
+    shm_size: 512m
 
-      security_opt:
-        - no-new-privileges:true
+    security_opt:
+      - no-new-privileges:true
