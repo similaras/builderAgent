@@ -35,7 +35,8 @@ public class ApiErrors {
     @ExceptionHandler(ValidationException.class)
     ResponseEntity<ApiError> validationException(ValidationException ex, HttpServletRequest request) {
         ApiError body = error(request, ex.getStatus(), ex.getCode(), ex.getMessage(), ex.getMessageArguments(), ex.getVersion(), ex.getWorkspace());
-        log.info("Validation failed [{}] {} code={} referenceId={}", request.getMethod(), request.getRequestURI(), body.code(), body.referenceId());
+        log.info("Validation failed [{}] {} code={} message={} referenceId={}",
+                request.getMethod(), request.getRequestURI(), body.code(), body.message(), body.referenceId());
         return ResponseEntity.status(ex.getStatus()).body(body);
     }
 

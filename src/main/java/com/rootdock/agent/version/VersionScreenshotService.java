@@ -19,9 +19,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 public class VersionScreenshotService {
+    private static final Logger log = LoggerFactory.getLogger(VersionScreenshotService.class);
     private static final int MAX_IMAGE_BYTES = 20 * 1024 * 1024;
     private static final byte[] PNG_HEADER = {(byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a};
     private final RunnerProperties properties;
@@ -83,6 +86,7 @@ public class VersionScreenshotService {
             Files.move(temporary, screenshotDir.resolve("preview.png"), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException | InterruptedException ex) {
             if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
+            log.warn("Could not generate preview screenshot for project {} version {}", projectSlug, version, ex);
             throw new ValidationException(HttpStatus.BAD_GATEWAY, "Could not generate preview screenshot", version, versionDir.toString());
         } finally {
             if (temporary != null) try { Files.deleteIfExists(temporary); } catch (IOException ignored) { }
