@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import java.time.Instant;
+import java.util.List;
 
 @Service
 public class UserTokenBalanceService {
@@ -42,6 +44,12 @@ public class UserTokenBalanceService {
     }
     @Transactional(readOnly = true)
     public BalanceResponse get(String userId) { return response(find(userId)); }
+    @Transactional(readOnly = true)
+    public List<AdminBalanceResponse> findAllWithEmail() {
+        return balances.findAllWithEmail().stream()
+                .map(item -> new AdminBalanceResponse(item.getUserId(), item.getBalance(), item.getCreatedAt(),
+                        item.getUpdatedAt(), item.getAuthEmail())).toList();
+    }
     @Transactional
     public BalanceResponse deduct(String userId, long amount) {
         if (amount <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount must be positive");
@@ -58,4 +66,5 @@ public class UserTokenBalanceService {
         return new BalanceResponse(balance.getUserId(), balance.getBalance(), balance.getCreatedAt(), balance.getUpdatedAt());
     }
     public record BalanceResponse(String userId, long balance, java.time.Instant createdAt, java.time.Instant updatedAt) {}
+    public record AdminBalanceResponse(String userId, long balance, Instant createdAt, Instant updatedAt, String authEmail) {}
 }

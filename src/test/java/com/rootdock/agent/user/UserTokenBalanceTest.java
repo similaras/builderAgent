@@ -30,6 +30,21 @@ class UserTokenBalanceTest {
             BuilderUserDao.class, UserAuthenticationService.class})
     static class TestConfig {}
     @Autowired UserTokenBalanceService service;
+    @Autowired UserAuthenticationService authentication;
+
+    @Test void adminListsBalancesWithEmailIncludingUsersWithoutProfile() {
+        authentication.login("admin-balance-user", "balance@example.com");
+        service.create("admin-balance-user");
+        service.create("admin-balance-no-profile");
+        var balances = service.findAllWithEmail();
+        var withEmail = balances.stream().filter(item -> item.userId().equals("admin-balance-user")).findFirst().orElseThrow();
+        assertEquals("balance@example.com", withEmail.authEmail());
+        assertEquals(7000, withEmail.balance());
+        assertNotNull(withEmail.createdAt());
+        assertNotNull(withEmail.updatedAt());
+        var withoutProfile = balances.stream().filter(item -> item.userId().equals("admin-balance-no-profile")).findFirst().orElseThrow();
+        assertNull(withoutProfile.authEmail());
+    }
 
     @Test void initializesMissingBalanceAndRejectsEmptyBalance() {
         service.requirePositiveBalance("auto-owner");

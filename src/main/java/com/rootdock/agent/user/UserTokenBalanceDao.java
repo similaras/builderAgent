@@ -3,6 +3,7 @@ package com.rootdock.agent.user;
 import jakarta.persistence.EntityManager;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.List;
 import org.springframework.stereotype.Repository;
 import org.springframework.beans.factory.annotation.Value;
 
@@ -25,6 +26,7 @@ public class UserTokenBalanceDao {
         return balance;
     }
     public Optional<UserTokenBalance> findByUserId(String userId) { return repository.findById(userId); }
+    public List<UserTokenBalanceRepository.AdminBalanceView> findAllWithEmail() { return repository.findAllWithEmail(); }
     public int charge(String userId, long amount) { return repository.charge(userId, amount, Instant.now()); }
     public int deduct(String userId, long amount) { return repository.deduct(userId, amount, Instant.now()); }
     public int add(String userId, long amount) { return repository.add(userId, amount, Instant.now()); }

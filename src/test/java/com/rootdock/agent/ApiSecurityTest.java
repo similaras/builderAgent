@@ -76,6 +76,8 @@ class ApiSecurityTest {
                     .andExpect(status().isForbidden());
             mvc.perform(get("/api/admin/v1/jobs").header("Authorization", "Bearer " + token))
                     .andExpect(status().isForbidden());
+            mvc.perform(get("/api/admin/v1/users").header("Authorization", "Bearer " + token))
+                    .andExpect(status().isForbidden());
             mvc.perform(post("/api/v1/versions/create").header("Authorization", "Bearer " + token)
                     .contentType("application/json").content("{}"))
                     .andExpect(status().isBadRequest());
