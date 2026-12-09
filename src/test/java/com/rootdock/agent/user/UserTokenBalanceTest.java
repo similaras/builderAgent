@@ -32,6 +32,14 @@ class UserTokenBalanceTest {
     @Autowired UserTokenBalanceService service;
     @Autowired UserAuthenticationService authentication;
 
+    @Test void updatesExistingBalanceAndRejectsInvalidOrMissingUser() {
+        service.create("admin-update-user");
+        assertEquals(1234, service.updateBalance("admin-update-user", 1234).balance());
+        assertEquals(0, service.updateBalance("admin-update-user", 0).balance());
+        assertEquals(400, assertThrows(ResponseStatusException.class, () -> service.updateBalance("admin-update-user", -1)).getStatusCode().value());
+        assertEquals(404, assertThrows(ResponseStatusException.class, () -> service.updateBalance("nonexistent-admin-update", 1)).getStatusCode().value());
+    }
+
     @Test void adminListsBalancesWithEmailIncludingUsersWithoutProfile() {
         authentication.login("admin-balance-user", "balance@example.com");
         service.create("admin-balance-user");

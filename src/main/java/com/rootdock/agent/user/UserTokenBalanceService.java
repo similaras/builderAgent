@@ -51,6 +51,13 @@ public class UserTokenBalanceService {
                         item.getUpdatedAt(), item.getAuthEmail())).toList();
     }
     @Transactional
+    public BalanceResponse updateBalance(String userId, long balance) {
+        if (balance < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Balance must not be negative");
+        if (balances.updateBalance(userId, balance) == 0)
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Token balance not found");
+        return response(find(userId));
+    }
+    @Transactional
     public BalanceResponse deduct(String userId, long amount) {
         if (amount <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount must be positive");
         if (balances.deduct(userId, amount) == 0) {

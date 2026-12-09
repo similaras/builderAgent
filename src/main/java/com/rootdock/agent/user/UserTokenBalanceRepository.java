@@ -23,6 +23,9 @@ public interface UserTokenBalanceRepository extends JpaRepository<UserTokenBalan
         Instant getUpdatedAt();
         String getAuthEmail();
     }
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update UserTokenBalance b set b.balance = :balance, b.updatedAt = :updatedAt where b.userId = :userId")
+    int updateBalance(@Param("userId") String userId, @Param("balance") long balance, @Param("updatedAt") Instant updatedAt);
     @Modifying(flushAutomatically = true)
     @Query("update UserTokenBalance b set b.balance = b.balance + :amount, b.updatedAt = :updatedAt where b.userId = :userId")
     int add(@Param("userId") String userId, @Param("amount") long amount, @Param("updatedAt") java.time.Instant updatedAt);
