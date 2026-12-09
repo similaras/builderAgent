@@ -59,6 +59,9 @@ class ApiSecurityTest {
                     .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
                     .andExpect(jsonPath("$.referenceId").isNotEmpty());
             mvc.perform(get(path).header("Authorization", "Bearer invalid")).andExpect(status().isUnauthorized());
+            mvc.perform(get("/api/admin/v1/jobs")).andExpect(status().isUnauthorized());
+            mvc.perform(get("/api/admin/v1/jobs").header("Authorization", "Bearer invalid"))
+                    .andExpect(status().isUnauthorized());
             mvc.perform(get("/error").with(request -> {
                 request.setDispatcherType(jakarta.servlet.DispatcherType.ERROR);
                 return request;
@@ -73,14 +76,14 @@ class ApiSecurityTest {
             mvc.perform(get("/api/jobs/" + UUID.randomUUID()).header("Authorization", "Bearer " + token))
                     .andExpect(status().isForbidden());
             mvc.perform(get("/api/admin/v1/versions/projects").header("Authorization", "Bearer " + token))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isNotFound());
             mvc.perform(get("/api/admin/v1/jobs").header("Authorization", "Bearer " + token))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isNotFound());
             mvc.perform(get("/api/admin/v1/balance/users").header("Authorization", "Bearer " + token))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isNotFound());
             mvc.perform(put("/api/admin/v1/balance/users/target").header("Authorization", "Bearer " + token)
                     .contentType("application/json").content("{\"balance\":10}"))
-                    .andExpect(status().isForbidden());
+                    .andExpect(status().isNotFound());
             mvc.perform(post("/api/v1/versions/create").header("Authorization", "Bearer " + token)
                     .contentType("application/json").content("{}"))
                     .andExpect(status().isBadRequest());
