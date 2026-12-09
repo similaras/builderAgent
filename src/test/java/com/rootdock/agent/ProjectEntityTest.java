@@ -38,6 +38,17 @@ class ProjectEntityTest {
     @Autowired ProjectRepository repository;
     @Autowired TransactionTemplate transactions;
 
+    @Test void listsProjectsAcrossUsers() {
+        transactions.executeWithoutResult(status -> {
+            dao.insert("admin-list-owner-1", "admin-list-site-1", "First");
+            dao.insert("admin-list-owner-2", "admin-list-site-2", "Second");
+        });
+        var projects = dao.findAll().stream().filter(project -> project.getProjectSlug().startsWith("admin-list-site-")).toList();
+        assertEquals(2, projects.size());
+        assertEquals(java.util.Set.of("admin-list-owner-1", "admin-list-owner-2"),
+                projects.stream().map(ProjectEntity::getUserId).collect(java.util.stream.Collectors.toSet()));
+    }
+
     @Test void auditsCreationAndUpdate() throws InterruptedException {
         transactions.executeWithoutResult(status -> dao.insert("audit-owner", "audit-site", "Original"));
         var created = repository.findById("audit-site").orElseThrow();

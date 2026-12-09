@@ -72,6 +72,8 @@ class ApiSecurityTest {
                     .signWith(Keys.hmacShaKeyFor(keyBytes), Jwts.SIG.HS256).compact();
             mvc.perform(get("/api/jobs/" + UUID.randomUUID()).header("Authorization", "Bearer " + token))
                     .andExpect(status().isForbidden());
+            mvc.perform(get("/api/admin/v1/versions/projects").header("Authorization", "Bearer " + token))
+                    .andExpect(status().isForbidden());
             mvc.perform(post("/api/v1/versions/create").header("Authorization", "Bearer " + token)
                     .contentType("application/json").content("{}"))
                     .andExpect(status().isBadRequest());

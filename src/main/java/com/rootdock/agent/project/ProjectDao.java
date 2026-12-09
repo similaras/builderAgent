@@ -24,6 +24,10 @@ public class ProjectDao {
         return projects.findByUserIdOrderByCreatedAtDescProjectSlugAsc(userId);
     }
 
+    public List<ProjectEntity> findAll() {
+        return projects.findAllByOrderByCreatedAtDescProjectSlugAsc();
+    }
+
     public ProjectEntity lockOwned(String projectSlug, String userId) {
         return projects.findByProjectSlugAndUserId(projectSlug, userId).orElseThrow(() ->
                 new com.rootdock.agent.common.exceptions.ValidationException(org.springframework.http.HttpStatus.NOT_FOUND, "Project not found", null, null));

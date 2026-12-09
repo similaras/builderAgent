@@ -48,6 +48,17 @@ public class ProjectService {
 
     public record ProjectSummary(String projectSlug, String projectName) {}
 
+    @Transactional(readOnly = true)
+    public List<AdminProjectResponse> findAll() {
+        return projects.findAll().stream()
+                .map(project -> new AdminProjectResponse(project.getProjectSlug(), project.getUserId(), project.getProjectName(),
+                        project.getCreatedAt(), project.getUpdatedAt()))
+                .toList();
+    }
+
+    public record AdminProjectResponse(String projectSlug, String userId, String projectName,
+                                       java.time.Instant createdAt, java.time.Instant updatedAt) {}
+
     @Transactional
     public void delete(String userId, String projectSlug) {
         if (!ProjectSlug.isValid(projectSlug)) throw new ValidationException(HttpStatus.BAD_REQUEST, ProjectSlug.MESSAGE, null, null);
