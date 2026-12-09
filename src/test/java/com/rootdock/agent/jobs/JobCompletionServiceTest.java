@@ -36,6 +36,15 @@ class JobCompletionServiceTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired TransactionTemplate transactions;
 
+    @Test void listsJobsFromAllUsersNewestFirst() {
+        var first = jobs.insert("admin-job-user-1", "site-a", "first", null);
+        var second = jobs.insert("admin-job-user-2", "site-b", "second", null);
+        jdbc.update("UPDATE core.builder_jobs SET created_at=? WHERE id=?", java.sql.Timestamp.from(java.time.Instant.parse("2025-01-01T00:00:00Z")), first);
+        jdbc.update("UPDATE core.builder_jobs SET created_at=? WHERE id=?", java.sql.Timestamp.from(java.time.Instant.parse("2025-01-02T00:00:00Z")), second);
+        var actual = jobs.findAll().stream().filter(job -> job.getUserId().startsWith("admin-job-user-")).map(JobBuilderEntity::getId).toList();
+        assertEquals(java.util.List.of(second, first), actual);
+    }
+
     @Test void chargesOnceAndRollsBackWhenBalanceMissing() {
         transactions.executeWithoutResult(status -> balances.insert("owner"));
         var id = jobs.insert("owner", "site", "prompt", null);

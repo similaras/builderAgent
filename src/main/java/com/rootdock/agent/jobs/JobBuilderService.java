@@ -36,6 +36,18 @@ public class JobBuilderService {
         return jobDao.findHistory(projectSlug, userId).stream().map(JobBuilderService::toJob).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<AdminJob> findAll() {
+        return jobDao.findAll().stream().map(entity -> new AdminJob(entity.getId(), entity.getUserId(), entity.getProjectSlug(),
+                entity.getPrompt(), entity.getFromVersion(), entity.getStatus().name(), entity.getCreatedAt(), entity.getUpdatedAt(),
+                entity.getStartedAt(), entity.getFinishedAt(), entity.getVersion(), entity.getWorkspace(), entity.getResult(),
+                entity.getErrorMessage())).toList();
+    }
+
+    public record AdminJob(UUID id, String userId, String projectSlug, String prompt, String fromVersion, String status,
+                           Instant createdAt, Instant updatedAt, Instant startedAt, Instant finishedAt, String version,
+                           String workspace, String result, String errorMessage) {}
+
     private static Job toJob(JobBuilderEntity entity) {
         return new Job(entity.getId(), entity.getUserId(), entity.getProjectSlug(), entity.getStatus().name(), entity.getCreatedAt(),
                 entity.getStartedAt(), entity.getFinishedAt(), entity.getFromVersion(), entity.getVersion(), entity.getWorkspace(), entity.getResult(), entity.getErrorMessage());
