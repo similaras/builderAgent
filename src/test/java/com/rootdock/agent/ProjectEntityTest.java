@@ -5,6 +5,8 @@ import com.rootdock.agent.conf.JpaAuditConfiguration;
 import org.springframework.test.util.ReflectionTestUtils;
 import com.rootdock.agent.project.ProjectRepository;
 import com.rootdock.agent.project.ProjectDao;
+import com.rootdock.agent.user.BuilderUser;
+import jakarta.persistence.EntityManager;
 
 import static org.junit.jupiter.api.Assertions.*;
 import org.junit.jupiter.api.Test;
@@ -29,7 +31,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class ProjectEntityTest {
     @Configuration
     @EnableAutoConfiguration
-    @EntityScan(basePackageClasses = ProjectEntity.class)
+    @EntityScan(basePackageClasses = {ProjectEntity.class, BuilderUser.class})
     @EnableJpaRepositories(basePackageClasses = ProjectRepository.class)
     @Import({ProjectDao.class, JpaAuditConfiguration.class})
     static class TestConfig {}
@@ -37,6 +39,18 @@ class ProjectEntityTest {
     @Autowired ProjectDao dao;
     @Autowired ProjectRepository repository;
     @Autowired TransactionTemplate transactions;
+    @Autowired EntityManager entityManager;
+
+    @Test void listsProjectsWithEmailIncludingUsersWithoutAccounts() {
+        transactions.executeWithoutResult(status -> {
+            entityManager.persist(new BuilderUser("email-owner", "owner@example.com"));
+            dao.insert("email-owner", "email-site", "With email");
+            dao.insert("missing-owner", "missing-email-site", "Without email");
+        });
+        var projects = dao.findAllWithEmail();
+        assertEquals("owner@example.com", projects.stream().filter(p -> p.getProjectSlug().equals("email-site")).findFirst().orElseThrow().getAuthEmail());
+        assertNull(projects.stream().filter(p -> p.getProjectSlug().equals("missing-email-site")).findFirst().orElseThrow().getAuthEmail());
+    }
 
     @Test void listsProjectsAcrossUsers() {
         transactions.executeWithoutResult(status -> {

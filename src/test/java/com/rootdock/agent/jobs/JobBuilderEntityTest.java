@@ -2,6 +2,9 @@ package com.rootdock.agent.jobs;
 
 import static org.junit.jupiter.api.Assertions.*;
 import com.rootdock.agent.conf.JpaAuditConfiguration;
+import com.rootdock.agent.user.BuilderUser;
+import jakarta.persistence.EntityManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
@@ -26,12 +29,23 @@ import org.springframework.test.context.support.DependencyInjectionTestExecution
 class JobBuilderEntityTest {
     @Configuration
     @EnableAutoConfiguration
-    @EntityScan(basePackageClasses = JobBuilderEntity.class)
+    @EntityScan(basePackageClasses = {JobBuilderEntity.class, BuilderUser.class})
     @EnableJpaRepositories(basePackageClasses = JobBuilderRepository.class)
     @Import(JpaAuditConfiguration.class)
     static class TestConfig {}
 
     @Autowired JobBuilderRepository repository;
+    @Autowired EntityManager entityManager;
+    @Autowired TransactionTemplate transactions;
+
+    @Test void listsJobsWithEmailAndKeepsJobsWithoutUsers() {
+        transactions.executeWithoutResult(status -> entityManager.persist(new BuilderUser("job-email-owner", "owner@example.com")));
+        var first = repository.saveAndFlush(new JobBuilderEntity("job-email-owner", "site", "first", null));
+        var second = repository.saveAndFlush(new JobBuilderEntity("missing-job-owner", "site", "second", null));
+        var jobs = repository.findAllWithEmail();
+        assertEquals("owner@example.com", jobs.stream().filter(j -> j.getJob().getId().equals(first.getId())).findFirst().orElseThrow().getAuthEmail());
+        assertNull(jobs.stream().filter(j -> j.getJob().getId().equals(second.getId())).findFirst().orElseThrow().getAuthEmail());
+    }
 
     @Test void historyFiltersUserAndProjectAndSortsNewestFirst() throws Exception {
         var first = repository.saveAndFlush(new JobBuilderEntity("history-user", "history-site", "first", null));

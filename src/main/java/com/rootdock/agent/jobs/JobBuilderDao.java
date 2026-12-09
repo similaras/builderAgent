@@ -39,6 +39,10 @@ public class JobBuilderDao {
         return repository.findAllByOrderByCreatedAtDescIdDesc();
     }
 
+    public List<JobBuilderRepository.AdminJobView> findAllWithEmail() {
+        return repository.findAllWithEmail();
+    }
+
     public void deleteProjectJobs(String projectSlug, String userId) {
         var statuses = jdbc.queryForList("SELECT status FROM builder_jobs WHERE project_slug=? AND user_id=? FOR UPDATE", String.class, projectSlug, userId);
         if (statuses.stream().anyMatch(status -> status.equals("QUEUED") || status.equals("RUNNING"))) {

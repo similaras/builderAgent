@@ -28,6 +28,10 @@ public class ProjectDao {
         return projects.findAllByOrderByCreatedAtDescProjectSlugAsc();
     }
 
+    public List<ProjectRepository.AdminProjectView> findAllWithEmail() {
+        return projects.findAllWithEmail();
+    }
+
     public ProjectEntity lockOwned(String projectSlug, String userId) {
         return projects.findByProjectSlugAndUserId(projectSlug, userId).orElseThrow(() ->
                 new com.rootdock.agent.common.exceptions.ValidationException(org.springframework.http.HttpStatus.NOT_FOUND, "Project not found", null, null));

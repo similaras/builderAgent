@@ -38,15 +38,18 @@ public class JobBuilderService {
 
     @Transactional(readOnly = true)
     public List<AdminJob> findAll() {
-        return jobDao.findAll().stream().map(entity -> new AdminJob(entity.getId(), entity.getUserId(), entity.getProjectSlug(),
+        return jobDao.findAllWithEmail().stream().map(view -> {
+            var entity = view.getJob();
+            return new AdminJob(entity.getId(), entity.getUserId(), entity.getProjectSlug(),
                 entity.getPrompt(), entity.getFromVersion(), entity.getStatus().name(), entity.getCreatedAt(), entity.getUpdatedAt(),
                 entity.getStartedAt(), entity.getFinishedAt(), entity.getVersion(), entity.getWorkspace(), entity.getResult(),
-                entity.getErrorMessage())).toList();
+                entity.getErrorMessage(), view.getAuthEmail());
+        }).toList();
     }
 
     public record AdminJob(UUID id, String userId, String projectSlug, String prompt, String fromVersion, String status,
                            Instant createdAt, Instant updatedAt, Instant startedAt, Instant finishedAt, String version,
-                           String workspace, String result, String errorMessage) {}
+                           String workspace, String result, String errorMessage, String authEmail) {}
 
     private static Job toJob(JobBuilderEntity entity) {
         return new Job(entity.getId(), entity.getUserId(), entity.getProjectSlug(), entity.getStatus().name(), entity.getCreatedAt(),

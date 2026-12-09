@@ -50,14 +50,14 @@ public class ProjectService {
 
     @Transactional(readOnly = true)
     public List<AdminProjectResponse> findAll() {
-        return projects.findAll().stream()
+        return projects.findAllWithEmail().stream()
                 .map(project -> new AdminProjectResponse(project.getProjectSlug(), project.getUserId(), project.getProjectName(),
-                        project.getCreatedAt(), project.getUpdatedAt()))
+                        project.getCreatedAt(), project.getUpdatedAt(), project.getAuthEmail()))
                 .toList();
     }
 
     public record AdminProjectResponse(String projectSlug, String userId, String projectName,
-                                       java.time.Instant createdAt, java.time.Instant updatedAt) {}
+                                       java.time.Instant createdAt, java.time.Instant updatedAt, String authEmail) {}
 
     @Transactional
     public void delete(String userId, String projectSlug) {
