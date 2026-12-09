@@ -26,7 +26,8 @@ class UserTokenBalanceTest {
     @EntityScan(basePackageClasses = UserTokenBalance.class)
     @EnableJpaRepositories(basePackageClasses = UserTokenBalanceRepository.class)
     @Import({JpaAuditConfiguration.class, UserTokenBalanceDao.class, UserTokenBalanceService.class, TokenBalanceInitializer.class,
-            UserTokenOrderDao.class, UserTokenOrderService.class, UserTokenOrderProcessor.class})
+            UserTokenOrderDao.class, UserTokenOrderService.class, UserTokenOrderProcessor.class,
+            BuilderUserDao.class, UserAuthenticationService.class})
     static class TestConfig {}
     @Autowired UserTokenBalanceService service;
 

@@ -2,6 +2,15 @@
 <databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
                    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
                    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="test-create-builder-users" author="test">
+        <createTable tableName="builder_users">
+            <column name="id" type="varchar(64)"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMPTZ" defaultValueComputed="CURRENT_TIMESTAMP"><constraints nullable="false"/></column>
+            <column name="updated_at" type="TIMESTAMPTZ" defaultValueComputed="CURRENT_TIMESTAMP"><constraints nullable="false"/></column>
+        </createTable>
+        <insert tableName="builder_users"><column name="id" value="legacy-user"/></insert>
+    </changeSet>
+    <include file="db/changelog/changes/006-builder-user-authentication.xml"/>
     <include file="db/changelog/changes/003-user-token-balance.xml"/>
     <include file="db/changelog/changes/004-user-token-order.xml"/>
     <include file="db/changelog/changes/005-processed-token-order.xml"/>

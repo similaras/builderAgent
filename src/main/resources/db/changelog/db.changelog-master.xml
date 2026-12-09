@@ -13,4 +13,6 @@
     <include file="changes/perm/005-user-token-order-delete-perm.xml" relativeToChangelogFile="true"/>
     <include file="changes/005-processed-token-order.xml" relativeToChangelogFile="true"/>
     <include file="changes/perm/006-processed-token-order-perm.xml" relativeToChangelogFile="true"/>
+    <include file="changes/006-builder-user-authentication.xml" relativeToChangelogFile="true"/>
+    <include file="changes/perm/006-builder-users-perm.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

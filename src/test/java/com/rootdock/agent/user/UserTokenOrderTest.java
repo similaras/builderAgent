@@ -20,6 +20,24 @@ class UserTokenOrderTest {
     @Autowired UserTokenOrderService service;
     @Autowired UserTokenOrderProcessor processor;
     @Autowired UserTokenBalanceService balances;
+    @Autowired UserAuthenticationService authentication;
+    @Autowired BuilderUserRepository users;
+
+    @Test void loginCreatesAndUpdatesUserAndRetainsLegacyUser() {
+        assertEquals("legacy-user", users.findByUserId("legacy-user").orElseThrow().getUserId());
+        assertNotNull(users.findByUserId("legacy-user").orElseThrow().getUpdatedAt());
+        var first = authentication.login("login-user", "first@example.com");
+        assertEquals("login-user", first.userId());
+        assertEquals("first@example.com", first.authEmail());
+        assertNotNull(first.createdAt());
+        var firstUpdatedAt = users.findByUserId("login-user").orElseThrow().getUpdatedAt();
+        assertNotNull(firstUpdatedAt);
+        var second = authentication.login("login-user", "updated@example.com");
+        assertEquals("updated@example.com", second.authEmail());
+        assertEquals(first.createdAt(), second.createdAt());
+        assertEquals("updated@example.com", users.findByUserId("login-user").orElseThrow().getAuthEmail());
+        assertTrue(users.findByUserId("login-user").orElseThrow().getUpdatedAt().isAfter(firstUpdatedAt));
+    }
 
     @Test void creditsPaidOrderOnceAndInitializesMissingBalance() {
         var order = service.create("paid-user", "order-paid-test", 2000);
